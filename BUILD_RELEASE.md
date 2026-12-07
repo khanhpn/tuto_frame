@@ -1,0 +1,47 @@
+# Build, packaging and release — mandatory contract
+
+## 1. Owner requirement
+One command produces the usable product: `make build` → `dist/TutoFrame.app`. `make release` → `dist/TutoFrame.app` and `dist/TutoFrame-arm64.dmg`. No IDE, Docker, installed packages or additional compiler/runtime. A clean checkout with the existing Apple CLT must work. Build pipeline is part of M0, not deferred to M6.
+
+## 2. Preflight (read-only)
+Run `sw_vers`, `uname -m`, `swift --version`, `xcode-select -p`, `xcrun --sdk macosx --show-sdk-version`, `xcrun --sdk macosx --show-sdk-path`, `command -v make swift codesign hdiutil plutil ditto file`. Confirm SDK imports SwiftUI, AppKit, ScreenCaptureKit, AVFoundation, VideoToolbox, Metal using a temporary swiftc probe. Check executable architecture and OS minimum with available Apple tools. If any command fails, report exact output and alternative using already installed tools; never install automatically.
+
+## 3. SwiftPM contract
+Package.swift starts with a supported tools version (6.0 is a conservative baseline); platforms `[.macOS(.v15)]`; executable product `TutoFrame`; Core/Media libraries and test targets. Explicit `swiftLanguageModes: [.v6]` if compatible with manifest version. No external dependencies initially. Use availability guards for newer APIs and test deployment target. `swift build -c release --arch arm64 --product TutoFrame` and corresponding `--show-bin-path` to locate actual output (do not hardcode .build layout). Verify minimum OS load command if tools available. Build and tests run on macOS host, NOT Linux container.
+
+## 4. Commands
+| Command | Contract |
+|---|---|
+| make setup | Read-only preflight, no installs |
+| make build | Release compile, stage, package, sign, validate and publish app |
+| make run | Launch dist/TutoFrame.app, build if absent; do not silently kill running app |
+| make dev | Debug build to separate dist/dev, launch only after successful validation |
+| make test | swift test, return nonzero on failure |
+| make release | Run tests, build app, create and verify DMG |
+| make clean | Remove only known generated build dirs/artifacts, never recordings or user source |
+
+Makefile should delegate to executable shell scripts using `set -euo pipefail` (bash) and quoted paths; support execution from paths with spaces. Scripts resolve repo root themselves. No sudo. No download at build time for core. Document exact commands in README. Fallback: `./scripts/build.sh`, `./scripts/release.sh` if make absent.
+
+## 5. Bundle layout
+```
+dist/TutoFrame.app/Contents/
+  Info.plist
+  MacOS/TutoFrame
+  Resources/AppIcon.icns
+  Resources/… (localization and any actual resources)
+```
+Info.plist required values: CFBundleIdentifier=com.khanhpham.tutoframe, CFBundleName/CFBundleDisplayName=TutoFrame, CFBundleExecutable=TutoFrame, CFBundlePackageType=APPL, CFBundleShortVersionString=0.1.0 initially, CFBundleVersion=1 initially, LSMinimumSystemVersion=15.0, CFBundleIconFile=AppIcon, NSHighResolutionCapable=true. Add NSMicrophoneUsageDescription and NSCameraUsageDescription with truthful purpose; add other purpose strings only if supported/required. Keep regular app activation initially; menu bar behavior optional. Generate original icon using native tools or include a valid prebuilt local resource, never reference a nonexistent file. If SwiftPM resource bundles or dylibs exist, package all needed files in appropriate locations and verify runtime lookup/linking; prefer system frameworks and no external dylibs. Use a stable identifier and app path to reduce TCC permission confusion.
+
+## 6. Signing and publication
+Stage into unique temp directory on same volume as dist. Check plist with plutil, executable bit, Mach-O arm64, bundle ID and resource existence; inspect dependencies and minimum OS using available tools (e.g. otool/vtool). Fail if dependencies point into build directories. Sign nested code individually if any, then bundle using `codesign --force --sign - <staged-app>` for local development. Verify with `codesign --verify --deep --strict --verbose=2`. Do not sign after publishing or mutate signed resources. Publish only verified app, preserving previous successful artifact if replacement fails; refuse to overwrite a running copy without clear instructions. Use safe scoped paths and cleanup traps. Do not remove quarantine, reset TCC, disable Gatekeeper or SIP. Ad-hoc signature is not Developer ID or notarization; local output may have restrictions on other Macs. Owner controls permission prompts.
+
+## 7. DMG
+`make release` runs deterministic tests and build first. Stage signed app and Applications symlink; use `hdiutil create -volname TutoFrame -srcfolder <stage> -format UDZO <temporary.dmg>`; verify with hdiutil verify and test mount read-only, inspect contents, detach own mount. Publish `dist/TutoFrame-arm64.dmg` only after success. Never require paid Apple Developer membership for local DMG. For public distribution, separate explicit Developer ID signing/hardened runtime/notarization/stapling workflow when credentials and required tools exist; never log secrets or pretend local signing is public trust. Document exact status in release notes.
+
+## 8. Acceptance checks
+- Clean checkout, run make build twice; correct signed bundle each time; no Xcode or Docker.
+- Launch with open, confirm real UI and no external runtime dependency; relocate copy to a test path with spaces and launch.
+- make test actual exit status; failure stops release. Inject packaging failure and preserve last good artifact.
+- Validate DMG mount/install on actual Mac; verify runtime on macOS 15 separately (pending if unavailable).
+- No source recordings in artifacts; dist/.build ignored by Git. Artifact size measured, not promised.
+- On first app launch, native capture permission and a real short recording are manual integration gates in M1. No build success equals capture success.

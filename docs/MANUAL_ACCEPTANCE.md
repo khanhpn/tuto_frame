@@ -1,0 +1,31 @@
+# Kiểm thử native cần owner
+
+Không có test quay thật nào được coi là đạt trước khi thực hiện các bước này. Chỉ dùng nội dung thử không nhạy cảm.
+
+1. Thoát bản TutoFrame đang chạy (Cmd+Q), chạy `make build` rồi `make run`.
+2. Xác nhận cửa sổ native, menu bar, nút Start bị khóa khi chưa chọn nguồn/quyền.
+3. Chọn Allow Screen Recording, chấp thuận trong macOS System Settings → Privacy & Security → Screen & System Audio Recording. Nếu macOS yêu cầu, thoát/mở lại app; chọn Retry / Refresh Sources.
+4. Chọn đúng Display hoặc Window, bật/tắt mic và system audio theo từng tổ hợp. Mic chỉ được cấp khi bạn bật nó. Chọn thư mục lưu bằng Choose.
+5. Countdown 3 giây: Start rồi Cancel, xác nhận không có video mới.
+6. Ghi 60 giây display, sau đó Stop. Chờ Saved and validated, Play bằng QuickTime, kiểm tra hình/tiếng/độ dài, Reveal in Finder. Lặp lại với window và Select Region (kéo vùng, Return xác nhận, Esc hủy).
+7. Ghi màn hình tĩnh 60 giây; kiểm tra thời lượng. Ghi 10 và 30 phút, kiểm tra video, tiếng, độ nét và CPU/RAM. Không coi metadata hoặc compile là bằng chứng nghe được tiếng.
+8. Trong một phiên thử, đóng cửa sổ nguồn hoặc ngắt màn hình; xác nhận app kết thúc an toàn và không đổi nguồn. Thử Stop trong Starting và Cmd+Q khi đang quay; app phải hỏi và finalization trước thoát.
+9. Kiểm tra Retina/monitor phụ/scale fractional và vùng trên màn hình origin âm. Kiểm tra crop, không méo/nhảy nguồn.
+10. Mở app từ bản copy trong đường dẫn có khoảng trắng, kiểm tra icon/UI/permissions; không yêu cầu reset TCC. Bản app đổi vị trí có thể cần cấp quyền riêng.
+
+Gửi kết quả thực tế: OS, nguồn, codec, âm thanh bật/tắt, thời lượng, kích thước file, lỗi quan sát. M1 chỉ qua gate sau các bài 1/10/30 phút và ma trận TEST_PLAN.md. M2 không bắt đầu trước gate M1.
+
+## Kiểm thử UI chế độ nguồn mới
+- Khi mở app với quyền Screen Recording đã cấp, danh sách tự tải. Chưa cấp quyền thì không tự yêu cầu; quay về từ System Settings sẽ refresh nếu danh sách trống.
+- Full Screen: chọn display, Start quay toàn display. Window: danh sách chỉ cửa sổ. Selection: chọn display rồi Select Region, kéo và Return; Start khóa khi chưa có vùng.
+- Khi overlay mở không đổi mode/source được. Esc hủy không làm mất vùng hợp lệ trước đó. Đổi Full Screen không mang crop cũ sang phiên mới.
+- Nếu source vẫn trống sau refresh, ghi lại thông báo lỗi hiển thị bên dưới; không reset TCC. Webcam hiện chưa triển khai và không có nút quay mặt.
+
+## Screen + webcam mới
+1. Mở app mới, bật Record screen + webcam. Chấp thuận Camera khi macOS hỏi; nếu từ chối, Start phải khóa và có hướng dẫn. App không tự mở camera chỉ vì khởi động.
+2. Chọn camera trong Camera. Chọn Face position, Face size, Mirror; chọn Full Screen/Window/Selection và mic/system audio như mong muốn.
+3. Start, quay thử 20–60 giây. Đèn camera phải bật khi bắt đầu capture; vỗ tay/nói một câu có động tác môi để kiểm tra sync, không dùng nội dung nhạy cảm.
+4. Stop: đèn camera phải tắt khi capture dừng; đợi Rendering webcam overlay hoàn tất rồi Play. Kiểm tra góc/kích thước/mirror và tiếng thực. Source Tracks mở thư mục media, trong đó có file screen MP4 và camera MOV riêng; camera MOV không chứa mic audio.
+5. Quay phiên khác, Stop rồi Cancel Overlay trong lúc ghép. Source Tracks vẫn mở được hai nguồn; không xuất hiện tutorial.mp4 được coi là thành công khi bị hủy. Thử Quit lúc đang ghép và chọn Cancel Export and Quit.
+6. Thử camera off: không có Camera permission prompt/LED/access; screen-only vẫn chạy. Thử ngắt webcam khi quay, app phải báo lỗi và dừng an toàn, không tự đổi camera.
+7. Sync 1/10/30 phút, playback source/output và theo dõi drift chưa thể suy ra từ synthetic tests. Ghi actual OS/device/duration/audio settings/lỗi. Không reset TCC.

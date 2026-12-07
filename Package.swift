@@ -1,0 +1,15 @@
+// swift-tools-version: 6.0
+import PackageDescription
+let package = Package(
+    name: "TutoFrame",
+    platforms: [.macOS(.v15)],
+    products: [.executable(name: "TutoFrame", targets: ["TutoFrameApp"]), .library(name: "TutoFrameCore", targets: ["TutoFrameCore"]), .library(name: "TutoFrameMedia", targets: ["TutoFrameMedia"])],
+    targets: [
+        .target(name: "TutoFrameCore"),
+        .target(name: "TutoFrameMedia", dependencies: ["TutoFrameCore"]),
+        .executableTarget(name: "TutoFrameApp", dependencies: ["TutoFrameCore", "TutoFrameMedia"]),
+        .testTarget(name: "TutoFrameCoreTests", dependencies: ["TutoFrameCore"]),
+        .testTarget(name: "TutoFrameMediaTests", dependencies: ["TutoFrameMedia"])
+    ],
+    swiftLanguageModes: [.v6]
+)

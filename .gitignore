@@ -1,0 +1,10 @@
+.build/
+dist/
+.DS_Store
+*.tutoframe/
+*.mov
+*.mp4
+*.m4a
+.env
+*.pem
+*.key

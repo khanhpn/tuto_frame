@@ -1,0 +1,133 @@
+# Trạng thái triển khai TutoFrame
+
+Cập nhật: 2026-12-08. Tác giả: KhanhPham. **Chưa hoàn tất A–Z; M1 đang chờ nghiệm thu native từ owner.**
+
+## Môi trường và tài liệu
+Đã đọc toàn bộ 14 Markdown ban đầu, gồm AGENTS.md/CODEX_START.md/BUILD_RELEASE.md/PERFORMANCE.md/EDITOR_SPEC.md. macOS 27.2.1 (26B131), arm64; Apple Swift 6.4.2, swift-driver 1.168.6; SDK 27.2; `/Library/Developer/CommandLineTools`. Có đầy đủ make/swift/codesign/hdiutil/plutil/ditto/file. Không cài thêm công cụ, không dependency ngoài. Thư mục ban đầu không có Git repository; không tạo branch/worktree/commit hay ghi đè user source.
+
+## M0 — nền tảng và pipeline
+Đã tạo:
+- Package.swift: executable TutoFrame, Core/Media library và hai test target, Swift 6, macOS 15.
+- Makefile; scripts preflight/build/test/verify/release/clean; Resources/Info.plist; icon gốc tạo bằng AppKit/sips/iconutil.
+- Settings validation, CaptureSource, BackendCapabilities, RecordingLifecycle, RecordingBackend và RecordingCoordinator có DI.
+- Native SwiftUI/AppKit settings, permission status, lưu settings/destination cục bộ; không có nút tính năng giả.
+
+Bằng chứng:
+- `make setup`: exit 0; có dòng `Native framework imports verified` cho SwiftUI/AppKit/ScreenCaptureKit/AVFoundation/VideoToolbox/Metal, target arm64 macOS 15.
+- `make build`: nhiều lần exit 0, tạo `dist/TutoFrame.app`; codesign `valid on disk` và `satisfies its Designated Requirement`; vtool minos=15.0, sdk=27.2.
+- `make test`: 12 tests passed; gồm settings, geometry, callback cũ, double start/stop, cancel, stop khi starting, backend error, no-overwrite, video hỏng và video tổng hợp được writer native tạo/validator xác nhận.
+- `TUTOFRAME_TEST_PACKAGING_FAILURE=1 make build`: exit 70 ở packaging (make exit 2); SHA-256 executable cũ giữ nguyên. Artifact thành công trước đó không bị mất.
+- `make release`: exit 0; app ký ad-hoc; DMG checksum VALID, mount read-only, kiểm tra app bên trong và Applications symlink, detach thành công, publish `dist/TutoFrame-arm64.dmg`.
+- `make run`: lệnh open exit 0. Công cụ CUA kiểm tra UI bị treo/hết hạn phiên; không dùng lỗi công cụ này để tuyên bố đã quan sát UI.
+
+Gate M0: phần build/test/DMG có bằng chứng. Visual UI/keyboard/relocation và macOS 15 thực còn cần kiểm tra; không gộp các pending thành pass.
+
+## M1 — backend trực tiếp đã triển khai, chưa qua gate
+Nguồn: SourceCatalog.swift, DirectRecorder.swift, MediaValidation.swift, Region.swift, AppModel.swift, RegionSelector.swift và TutoFrameApp.swift.
+
+Đã nối mã thực:
+- Discovery display/window theo identity; chọn region bằng overlay AppKit với Esc/Return; test chuyển hệ tọa độ origin âm và fit even pixels.
+- SCStream + SCRecordingOutput, codec capability native, MP4, SDR, queueDepth=3, fit trong 1920×1080, FPS/cursor settings.
+- Mic permission/device selection và system audio; macOS 27 dùng mixesAudioWithMicrophone; OS cũ cần kiểm tra behavior thực.
+- Start chỉ khi nhấn rõ ràng; countdown/cancel; chờ didStart mới báo Recording; Stop trong UI/menu bar; hỏi trước Quit khi active.
+- UUID session và token command; timeout cho start/stop callback. Không dùng CMSampleBuffer hoặc unchecked Sendable.
+- Actor off-main giữ lifecycle/media; UI chỉ poll duration/bytes native 1 Hz. Kiểm tra nguồn/disk khi đang quay, giữ staging lỗi.
+- Temporary trên volume đích, validate playable/video/duration/dimensions rồi move không overwrite; metadata và Play/Reveal chỉ sau hoàn tất.
+- RecordingFileSystem và MediaValidating có DI; không đưa fake recorder vào app.
+
+Pending bắt buộc:
+- Owner cấp quyền bằng thao tác macOS và quan sát UI; test deny/grant/retry.
+- Quay 1/10/30 phút thật; display/window/region/Retina/monitor phụ; bốn tổ hợp âm thanh; nghe và xem QuickTime; màn hình tĩnh; lỗi nguồn/device/sleep/disk/writer thực.
+- Runtime performance/CPU/RAM/bitrate/độ nét/A-V sync/hardware encoder chưa có số đo.
+- Timer callback đã bounded; source discovery/AVURLAsset validation phụ thuộc completion của framework, chưa có fault-injection cho mọi điểm I/O.
+- Thiếu DI riêng cho permission/source clock; các seam backend/filesystem/validator hiện có chưa bao phủ mọi đường SDK trong tests.
+- Settings copy codec không tự fallback; owner phải chọn codec hỗ trợ.
+
+Owner đã đồng ý kiểm thử khi build mới sẵn sàng. Bước cụ thể: docs/MANUAL_ACCEPTANCE.md. Chưa có kết quả owner được nhận.
+
+## Ma trận milestone
+| Milestone | Kết quả hiện tại |
+|---|---|
+| M0 | Build/test/sign/DMG có bằng chứng; native visual/manual còn pending |
+| M1 | Recorder trực tiếp có mã và compile; nghiệm thu capture thực pending |
+| M2 | Chưa bắt đầu controlled writer/bitrate/hardware telemetry/pause/endurance |
+| M3 | Chưa có studio tracks/webcam/cursor metadata/project recovery/library |
+| M4 | Chưa có editor/zoom/effects/masks/composition export |
+| M5 | Chưa có offline audio cleanup/transcript/subtitles; không tải model |
+| M6 | Có installer local để test pipeline; chưa release-ready/accessibility/regression/clean-Mac |
+
+## Lỗi công cụ đã xử lý và giới hạn phát hành
+- Sandbox ban đầu chặn cache SwiftShims; build được thực hiện bằng quyền toolchain tiêu chuẩn.
+- CLT 6.4.2 engine swiftbuild mặc định gặp plugin macro thiếu. Dùng engine native có sẵn và framework/plugin Testing đi kèm CLT, không cài Xcode. Có warning native engine deprecated.
+- hdiutil trên SDK/OS mới báo deprecated; theo BUILD_RELEASE.md vẫn chạy create/verify/attach/detach thành công.
+- Ad-hoc local signing không phải Developer ID hay notarization. Không xác nhận phân phối công khai, clean Mac hay minimum-OS runtime.
+- Không đo performance bằng synthetic video. Không source recording nào được đưa vào artifact.
+
+## Công việc kế tiếp
+1. Nhận video thử/kết quả owner và sửa lỗi M1 nếu có; hoàn tất ma trận TEST_PLAN.md.
+2. Chỉ sau gate M1 mới chuyển TF-201–207 theo TASKS.md. Quy định TF-107 và ROADMAP.md không cho bỏ qua gate bằng unit tests.
+3. Sau gate M2 tiếp tục M3 → M4 → M5 → M6; giữ báo cáo pending trung thực.
+
+## Xác minh handoff cuối
+- `make release` lần cuối: exit 0; build tests 2.42 s, 12 tests passed 0.222 s; release build 2.13 s; DMG verify/mount/app codesign/detach đều thành công.
+- `swiftc -parse-as-library scripts/smoke.swift` và chạy với bản copy trong `/tmp/TutoFrame relocation.…/TutoFrame.app`: exit 0; `Native launch: PASS; finishedLaunching=true; on-screen windows=1`. App nhận yêu cầu quit bình thường. Không cấp quyền hoặc capture trong test này. Visual layout vẫn pending.
+- `bash -n scripts/*.sh`: exit 0.
+- Bundle dùng 1492 KiB trên disk; executable 1,023,024 bytes; DMG 732,210 bytes. Đây là kích thước build thực, không phải số đo RAM/video.
+- SHA-256 DMG: `467936023fef01e78e1031569c95d51c45c97f2c8567f95ac87ddb6001e35f69`.
+
+## Bản sửa sau code review — kết quả có hiệu lực hiện tại
+- Reviewer đọc lại các đường đã sửa, không còn P1/P2 trong phạm vi race Start/Stop, token/completion guard, telemetry cũ, timeout cleanup và lỗi trước Start. Đây là code review, không thay thế integration test.
+- Thêm cleanupRequired: Stop chưa xác nhận thì giữ stream/delegate/session, indicator và khóa phiên mới; cho Retry Stop. Không coi timeout là bằng chứng capture đã dừng.
+- Start/reportFailure/completion/telemetry có token guard; trạng thái stopping giữ Finalizing. Saved chỉ khi completed và có output/metadata.
+- Lỗi cấu hình trước phát lệnh Start không bị giữ nhầm thành capture active. Build dùng so sánh URL literal và kiểm tra lại ngay trước publication.
+- `make release` cuối sau sửa: exit 0; build tests 2.58 s; **14 tests passed 0.219 s**; release build 7.34 s; codesign/DMG verify/mount/Applications symlink/detach đều pass.
+- Smoke test bản sửa ở đường dẫn có khoảng trắng: exit 0; finishedLaunching=true; on-screen windows=1; normal quit. Guard phát hiện đúng app đang chạy tại URL literal, exit 73 như thiết kế. Một lệnh harness trước đó lỗi do biến `status` của zsh là read-only; đã chạy lại bằng biến riêng, không phải lỗi build/app.
+- Artifact hiện tại: app 1532 KiB trên disk; executable 1,060,880 bytes; **DMG 970,153 bytes**.
+- SHA-256 DMG hiện tại: `2cb3561af03c05560296c6f0b5e2a34b4f1963093772bec5cfd821a2dcce862c`.
+- Các con số/kết quả 12 tests và SHA ở mục handoff trước là bản trước code review, được mục này thay thế. **Quay thật, audio, quyền, visual UI và gate M1 vẫn pending.**
+
+## Sửa UX nguồn quay — 2026-12-08
+Phản hồi owner: Allowed nhưng source trống/nút Start khóa, không tìm thấy quay toàn màn hình/vùng chọn và webcam.
+
+Đã sửa source: CaptureMode.swift, AppModel.swift, TutoFrameApp.swift; thêm CaptureModeTests.swift. Có segmented Full Screen/Window/Selection, auto-refresh khi mở/kích hoạt app với quyền đã có và danh sách trống, giải thích Start bị khóa, region bắt buộc trong Selection; không đổi nguồn tự động. Code review phát hiện stale region giữa display A/B: đã khóa mode/source khi chọn vùng và xác minh lại identity trước gán.
+
+Webcam quay mặt chưa triển khai; giao diện nói rõ. Không đánh dấu TF-303/305 hay gate M3 hoàn tất. Nghiệm thu source thực vẫn pending, chưa nhận video owner xác nhận.
+
+Tests trước patch có lỗi thiếu CaptureMode như kỳ vọng; sau đó sửa một lỗi xuống dòng trong section SwiftUI. `make test` đã đạt 16 tests; kiểm thử full-screen/window filtering và selection không thể âm thầm dùng cả display. Visual/native permission/source test của bản UX mới vẫn pending. Cần cập nhật lại app/DMG sau khi bản đang chạy đã thoát; kết quả artifact phía trên thuộc bản trước UX nếu chưa có mục xác minh mới bên dưới.
+
+### Xác minh artifact UI modes mới
+- `make release`: exit 0; 16 tests passed 0.213 s; release compile 4.42 s; app codesign valid; DMG checksum VALID, mount read-only, verify app và detach thành công.
+- Native smoke trên app mới tại `dist/TutoFrame.app`: xác nhận finishedLaunching và window qua helper; không tự Start Recording hoặc cấp camera.
+- `make run` mở app mới để owner kiểm tra Full Screen/Window/Selection. Kết quả source/crop/audio thực và webcam vẫn không được suy ra từ test hay build.
+
+## Screen + webcam — bản triển khai mới theo yêu cầu owner 2026-12-08
+Owner yêu cầu làm ngay screen + webcam, overlay khuôn mặt và track camera độc lập. Yêu cầu mới ưu tiên slice camera/overlay; không dùng việc này để tuyên bố các gate M1/M2/M3/M4 đã qua.
+
+### Đã triển khai
+- Core: WebcamSettings, OverlayCorner, WebcamLayout, CameraAlignment; RecordingSettings có webcam optional, tương thích JSON cũ. Camera tắt mỗi lần mở app.
+- CameraRecorder.swift: AVCaptureSession/MovieFileOutput off-main actor, chọn thiết bị thật, video-only connection explicit, native didStart(startPTS)/didFinish, timeout/failure và validation. Không tự nối microphone của camera.
+- DirectRecorder.swift: khi bật webcam mới nhận thêm screen sample callback để chép timestamp của frame complete đầu tiên; Mutex chặn phát lặp, CMSampleBuffer chỉ nằm trong callback, không gửi qua actor/không CPU readback.
+- ScreenCameraRecorder.swift: camera pre-roll và màn hình độc lập; khi Stop phát cả hai lệnh Stop, đợi/validate cả hai, tính file origin từ host timestamps + track start rồi ghép. Không bỏ qua lỗi một recorder.
+- CameraSessionStore.swift: thư mục TutoFrame-UUID.tutoframe, media screen/camera độc lập, exports/tutorial.mp4, manifest.json schema 1 atomic. Từ chối overwrite, traversal, symlinks bên trong media paths, schema lạ.
+- OverlayExporter.swift: native AVMutableComposition/video composition; giữ tỷ lệ, bốn góc, size, mirror, audio mix về một track; validate duration/dimensions/audio trước publish. Cancel chỉ xóa temporary export của phiên, giữ source.
+- UI: Record screen + webcam, chọn camera, Camera permission/settings, Face position/size/mirror; tiến độ ghép/hủy sau Stop; Play/Reveal output và Source Tracks. Quit khi export cho Cancel Export and Quit, chỉ thoát khi capture đã dừng.
+
+### Bằng chứng đã có trước đóng gói
+`make test`: 22 tests passed (bao gồm test tham số bốn góc). Có export native từ hai video tổng hợp, kiểm tra pixel đỏ/xanh/green, camera mirror/corners, audio tone track còn trong MP4, source bytes không đổi, cancel sau render không publish, manifest reopen/path/schema/no-overwrite. Một test đã phát hiện Foundation không resolve symlink intermediate khi leaf chưa tồn tại; đã sửa bằng kiểm tra từng path component và test pass.
+Code reviewer đọc lại các đường lifecycle/privacy/cancel liên quan: không còn P1/P2 trong phạm vi đã review. Review không thay thế hardware test.
+
+### Pending/giới hạn
+- Camera thật, permission deny/grant, LED tắt sau Stop/Cancel/Quit, disconnect, camera + mic/system audio và lip-sync/clock drift dài hạn chưa chạy; cần owner. Không có test camera giả trong UI.
+- Webcam sync dùng native startPTS cần macOS 15.2+. Screen-only vẫn target macOS 15. Host clock conversion và native file-origin mapping đã triển khai nhưng target sync <40 ms chưa được đo.
+- Overlay là hình chữ nhật, ghép sau Stop; chưa live webcam preview/floating face bubble, circle mask, editor/reposition sau quay, library hay segmented crash recovery. Không coi entire M3/M4 hoàn tất.
+- Native AVCaptureSession.startRunning/stopRunning chạy off-main nhưng là lời gọi đồng bộ của OS; chưa có fault injection phần cứng để chứng minh deadline cho chính các lời gọi đó.
+- Mic/system audio vẫn theo đường direct recorder; camera video độc lập không đồng nghĩa đã có tất cả studio audio tracks độc lập.
+- Những đoạn phía trên ghi webcam chưa triển khai thuộc các bản cũ và được mục hiện tại thay thế.
+
+### Artifact screen + webcam đã xác minh
+- `make release` exit 0: **22 tests passed 1.064 s**, release build 0.28 s (incremental); staging app codesign valid; DMG checksum VALID, mount read-only, kiểm tra app/Applications symlink và detach pass.
+- Native launch smoke exit 0: finishedLaunching=true, on-screen windows=1, quit bình thường; Camera tắt mặc định, không cấp permission/capture trong smoke.
+- `make run` exit 0, mở app chính tại dist/TutoFrame.app cho owner kiểm thử Camera thật.
+- Bundle 2304 KiB trên disk; executable 1,854,704 bytes; DMG **1,190,450 bytes**.
+- SHA-256 DMG: `d86b0c427ecceb75d184064e29d57c73700b925f8d00c13f3fd339c02b71e55b`.
+- Chưa coi synthetic export/smoke là bằng chứng camera phần cứng, audio thực hoặc drift. Quy trình owner ở docs/MANUAL_ACCEPTANCE.md mục Screen + webcam mới.
