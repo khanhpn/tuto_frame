@@ -90,3 +90,13 @@
 - Đồng bộ logo SVG và cover README; thêm README tiếng Việt riêng, ảnh light/dark theo theme GitHub và đường dẫn tài liệu rõ ràng.
 - Giữ chức năng song ngữ, menu bàn phím/mobile, chuyển ảnh sáng/tối, FAQ, version và checksum release; không thêm analytics, font từ xa hay dependency.
 - Mở rộng WebKit acceptance cho HTTP localhost, viewport mobile 390×844, kiểm tra tương phản chữ AA và ba cỡ chữ phần nội dung. Không thay đổi ứng dụng hay tuyên bố hoàn tất milestone pending.
+
+## CI: tách test encode/render khỏi hosted VM — 2026-12-09
+- Theo yêu cầu owner sau crash SIGSEGV ở `nativeSyntheticMoviePassesValidation`, CI dùng profile `hosted` và bỏ đúng 5 function test encode/render video native (kể cả parameter cases).
+- `make test` local giữ full suite; không thay đổi recorder/encoder production. Test logic, storage, media hỏng, App/Core và kiểm tra app/DMG vẫn bắt buộc. Log/release notes công khai phần bị bỏ qua.
+- Local: profile hosted 32 tests PASS, mặc định full 37 tests PASS; chưa xác nhận lại trên GitHub runner.
+
+## Sửa GitHub CLI tại gate deploy Pages — 2026-12-09
+- Bỏ tổ hợp `gh api --slurp --jq` không được hỗ trợ; dùng `--paginate --jq` lấy version trên từng trang, rồi sắp xếp số trên toàn bộ kết quả.
+- Giữ chống rollback khi retry release cũ; bỏ draft/tag không hợp lệ, bao gồm preview đã publish. API lỗi hoặc không có version vẫn chặn deploy.
+- Regression fixture tái hiện lỗi cờ CLI trước sửa; sau sửa PASS kiểm tra pagination, thứ tự version số và API failure. Chưa xác nhận deployment remote mới.

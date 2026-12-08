@@ -46,3 +46,14 @@ export DRIVER_MODE=pass TUTOFRAME_TEST_PROFILE=hosted
 /usr/bin/grep -E -- '--filter TutoFrameMediaTests.*--skip.*nativeSyntheticMoviePassesValidation' "$DRIVER_CALLS" > /dev/null
 /usr/bin/grep -q 'SKIPPED native encode/render integration' "$stage/hosted-output"
 echo 'Hosted profile explicit media exclusions: PASS (CLI stubs only)'
+for fixture in nativeSyntheticMoviePassesValidation nativeOverlayRendersCameraAndPreservesSources cancellingAfterRenderNeverPublishesOrChangesSources nativeMirrorAndCornerRenderMatchOptions nativeShapeMaskPreservesBackgroundAtCorners; do
+    /usr/bin/grep -q "$fixture" "$DRIVER_CALLS" || { echo "FAIL: missing hosted exclusion $fixture"; exit 1; }
+done
+: > "$DRIVER_CALLS"
+export TUTOFRAME_TEST_PROFILE=invalid
+set +e
+"$stage/scripts/test.sh" > "$stage/invalid-output" 2>&1
+result=$?
+set -e
+[[ "$result" == 64 && ! -s "$DRIVER_CALLS" ]] || { echo 'FAIL: invalid profile did not fail closed'; exit 1; }
+echo 'Complete hosted exclusion list and invalid profile rejection: PASS (CLI stubs only)'

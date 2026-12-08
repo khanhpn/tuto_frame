@@ -261,3 +261,16 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - `scripts/test-site.sh http://127.0.0.1:8765 /tmp/tutoframe-gemini-review`: WebKit native qua 2 trang × 6 chiều rộng × 2 ngôn ngữ; menu/focus/Escape, ảnh light/dark, FAQ, anchor, asset HTTP, token/version, không tràn ngang và tương phản chữ AA. Viewport mobile thật 390×844, desktop 1440×900. Ảnh kiểm tra nằm trong thư mục trên; đã xem opening và các phần phía dưới, sửa header trong suốt khi cuộn.
 - `scripts/test-delivery.sh`: PASS kiểm tra metadata/version, asset thiếu và bảo vệ source. Link tài liệu và ảnh nội bộ hai README: PASS. Review độc lập không phát hiện P1/P2 trong phạm vi redesign.
 - Chỉ kiểm tra website/tài liệu cho thay đổi này. Test camera/audio, nghiệm thu phần cứng và crash CI remote trước đó không được coi là đã sửa nhờ thay đổi giao diện. Chưa push/deploy bản thiết kế mới lên GitHub.
+
+## CI hosted: bỏ nhóm encode/render theo yêu cầu owner — 2026-12-09
+- Log mới cho thấy build thành công nhưng tiến trình test SIGSEGV (signal 11) tại `nativeSyntheticMoviePassesValidation`, kèm cảnh báo scaler paravirtual driver. Chưa có bằng chứng đủ để kết luận nguyên nhân gốc driver/encoder.
+- Owner cho phép bỏ kiểm tra không cần thiết để bỏ chặn pipeline: `scripts/test.sh` thêm profile full/hosted, chỉ hosted thêm `--skip` với đúng 5 function encode/render trong Media target. Hai workflows đặt hosted rõ ràng. Không bỏ cả target, không `continue-on-error`, không thay production media, không biến failed thành pass. Release notes ghi rõ exclusion; BUILD_RELEASE/DELIVERY cập nhật ngoại lệ.
+- Regression harness: trước thay đổi FAIL vì thiếu exclusion; sau thay đổi PASS process isolation, serialization, failure propagation, full không skip, hosted chỉ skip Media và profile sai fail closed. Harness dùng CLI stubs, không phải kết quả native.
+- Native local `TUTOFRAME_TEST_PROFILE=hosted make test`: exit 0, Core 21 + Media 5 + App 6 = 32 tests PASS. Native local `make test`: exit 0, Core 21 + Media 10 + App 6 = 37 tests PASS; Media full 1.961s. Không rebuild/thay bundle đang dùng.
+- Review độc lập không thấy P1/P2. GitHub remote run mới vẫn pending; thay đổi này không chứng nhận test encode/render trên runner hay nghiệm thu quay thật. Chưa push.
+
+## Sửa gate Pages `should-deploy.sh` — 2026-12-09
+- Root cause rõ từ log: GitHub CLI không cho kết hợp `--slurp` và `--jq`. Stub trước đây chỉ trả version, không kiểm tra cờ, nên không phát hiện lỗi này.
+- Đổi sang `gh api --paginate --jq` xuất các version hợp lệ không phải draft; sort numeric ba thành phần trên toàn bộ các trang. Giữ `pipefail` để lỗi API không thành kết quả deploy thành công, từ chối danh sách trống và chống rollback release cũ.
+- `scripts/test-publication.sh`: regression mới FAIL với script cũ do `--slurp`; sau sửa PASS immutable assets/tag/draft retry, rollback, version 0.2.9/0.2.100/0.10.1/1.0.0, empty result và API failure. Đây là CLI fixture, không phải deployment thực. `bash -n` và `git diff --check` PASS.
+- Không thay app/media và không chạy lại native suite cho sửa script này. Chưa push hoặc xác nhận Pages remote.

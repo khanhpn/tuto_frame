@@ -40,9 +40,25 @@ cp "$root/scripts/should-deploy.sh" "$stage/scripts/"
 cat > "$stage/bin/gh" <<'STUB'
 #!/bin/bash
 set -euo pipefail
+# Model the real CLI contract instead of silently accepting incompatible flags.
+for argument in "$@"; do
+  [[ "$argument" != --slurp ]] || { echo 'FAIL: --slurp cannot be combined with --jq' >&2; exit 91; }
+done
+[[ "$*" == *--paginate* && "$*" == *--jq* ]] || exit 92
+[[ "$FAKE_LATEST" != api-error ]] || exit 77
 printf '%s\n' "$FAKE_LATEST"
 STUB
-FAKE_LATEST=v0.2.43 "$stage/scripts/should-deploy.sh" 0.2.42 | /usr/bin/grep -q '^false$'
-FAKE_LATEST=v0.2.43 "$stage/scripts/should-deploy.sh" 0.2.43 | /usr/bin/grep -q '^true$'
+FAKE_LATEST=0.2.43 "$stage/scripts/should-deploy.sh" 0.2.42 | /usr/bin/grep -q '^false$'
+FAKE_LATEST=0.2.43 "$stage/scripts/should-deploy.sh" 0.2.43 | /usr/bin/grep -q '^true$'
 if FAKE_LATEST=null "$stage/scripts/should-deploy.sh" 0.2.43 2>/dev/null; then echo 'FAIL: deployed without a release'; exit 1; fi
 printf 'Older Pages retry cannot roll back newer release: PASS\n'
+
+# Emulate per-page jq output, including versions whose lexical order differs.
+FAKE_LATEST=$'0.2.9\n0.2.42\n0.2.100\n0.2.10' "$stage/scripts/should-deploy.sh" 0.2.100 | /usr/bin/grep -q '^true$'
+FAKE_LATEST=$'0.2.100\n0.2.9' "$stage/scripts/should-deploy.sh" 0.2.9 | /usr/bin/grep -q '^false$'
+FAKE_LATEST=$'0.10.1\n0.9.999\n1.0.0' "$stage/scripts/should-deploy.sh" 1.0.0 | /usr/bin/grep -q '^true$'
+if FAKE_LATEST='' "$stage/scripts/should-deploy.sh" 0.2.43 2>/dev/null; then echo 'FAIL: deployed with empty release list'; exit 1; fi
+printf 'Compatible gh pagination and numeric version ordering across pages: PASS (CLI fixtures)\n'
+
+if FAKE_LATEST=api-error "$stage/scripts/should-deploy.sh" 0.2.43 >/dev/null 2>&1; then echo 'FAIL: API failure allowed deployment'; exit 1; fi
+printf 'API failure blocks deployment: PASS\n'
