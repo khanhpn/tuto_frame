@@ -52,3 +52,14 @@
 - Bound website metadata to the version/build and SHA-256 recorded after validating the mounted DMG. Added retry/tag/immutable-asset and stale Pages rollback guards.
 - Added SwiftPM resource bundling and packaged/relocated resource diagnostics. No additional toolchain or application runtime installed.
 - Hardware recording and distribution acceptance remain pending; CI previews are ad-hoc signed, not notarized. Remote workflow execution is not claimed until it actually runs.
+
+### Local release validation — 2026-12-08
+
+- Built and opened the main 0.2.0 release app with bilingual Settings, offline Help and update checks. `make release` passed 36 tests, app signing/resource checks and real DMG verification/mount checks. Native launch smoke passed; downloaded-update and real device acceptance remain pending.
+
+### GitHub Pages visual redesign — 2026-12-08
+
+- Rebuilt the bilingual landing page with a warm light/forest palette, product-led split hero, framed native app screenshots, asymmetric feature cards, dark/light preview, privacy/storage panel, FAQ and version-bound downloads.
+- Restyled the guide with a sticky contents sidebar and working topic anchors; added language, offline Help and update usage instructions.
+- Added responsive mobile navigation with keyboard focus/Escape handling, local appearance switching, SVG brand mark, reduced-motion support and no external fonts or runtime dependencies.
+- Added native WebKit acceptance checks across two pages, six viewport widths and both languages. Found/fixed stretched feature imagery and mobile keyboard focus with regression checks; download metadata pipeline remains intact.

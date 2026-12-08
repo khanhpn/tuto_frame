@@ -61,3 +61,7 @@ Website files are static and can be opened locally. English/Vietnamese text is s
 A stale Pages retry compares its version with the highest published numeric release before uploading/deploying; it skips an older version. Site generation verifies the app plist plus `TutoFrame-delivery.plist`, which binds the mounted app version/build to the exact verified DMG SHA-256. Replacing the installer or changing its version invalidates generation.
 
 When the release app is running, `./scripts/release.sh debug` independently exercises the same pipeline in `dist/dev` without replacing the active release bundle. It is a debug validation artifact, not the final release output. The default `make release` path remains `dist/TutoFrame-arm64.dmg`.
+
+### Visual site acceptance
+
+After generating the site, run `./scripts/test-site.sh dist/site` on macOS to exercise the local WebKit layout and interactions. It checks landing/guide pages at 1440, 1024, 768, 600, 390 and 320 pixels in English/Vietnamese, screenshot aspect ratio, local links/assets, mobile menu focus/Escape, appearance switching and FAQ state. Review PNGs in `$TMPDIR/tutoframe-pages-review`. These DOM/native-render checks do not replace screen-reader or real-device touch acceptance. No additional runtime is installed.

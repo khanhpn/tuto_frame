@@ -196,3 +196,26 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Bản debug DMG cuối sau đồng bộ nội dung Help cũng đã qua cùng pipeline 36 tests + mount/resource diagnostic. Relocated app copy tại đường dẫn có khoảng trắng chạy --verify-resources PASS và codesign verify PASS, không dùng fallback .build. Không chạy capture hoặc tự cấp quyền.
 - Chưa thay dist/TutoFrame.app và DMG release vì câu hỏi Stop/Quit vẫn pending. Đã gửi yêu cầu riêng cho phép commit/push main để kích hoạt phát hành công khai; chưa coi im lặng là đồng ý. Website live/remote jobs vẫn pending.
 - Artifact debug mới nhất: version0.2.0 build1, DMG **1,777,984 bytes**, SHA-256 `0d941c3c651b1a058aeb1e34d7dab8182ae11df66f84ffa863532917f1c128e6`; checksum PASS. Lần suite trong pipeline cuối: **36 tests pass 3.000s**. Metadata/site cuối sinh từ đúng artifact này. Đây là debug artifact, không báo nhầm là release chính đã cập nhật.
+
+### App release 0.2.0 đã cập nhật — 2026-12-08
+
+- Owner nhắc lại yêu cầu Anh/Việt, Help và cập nhật. Đã kiểm tra mã có đủ trong commit db1a2d3, chạy lại `make release` thực: exit0, **36 tests pass 1.801s**; release app arm64/minos15.0/sdk27.2 ký valid, resource diagnostic không fallback .build PASS; DMG verify/mount readonly/Applications symlink/detach PASS.
+- Đã cập nhật thật `dist/TutoFrame.app` version **0.2.0**, build1 và `dist/TutoFrame-arm64.dmg` **1,404,881 bytes**; SHA256SUMS verify PASS. Guard không báo app đang chạy trong lần này; không cần thay bundle active.
+- Native launch smoke exit0: finishedLaunching=true, on-screen windows=1, quit bình thường. `make run` exit0, đã mở bản chính mới cho owner. Không tự Start/cấp quyền/capture trong smoke.
+- Menu TutoFrame → Settings… (Cmd+,): English/Tiếng Việt; Help → TutoFrame User Guide: tài liệu offline; TutoFrame → Check for Updates…: metadata GitHub và link release chính thức, auto-check mặc định OFF, thay installer vẫn thủ công sau Quit.
+- Các ghi chú trước nói release chính chờ Quit đã được mục này thay thế. Không suy ra camera/audio/performance hoặc update-available remote end-to-end từ việc build/launch thành công; các kiểm thử đó vẫn pending.
+
+## Thiết kế lại GitHub Pages — 2026-12-08
+
+- Owner yêu cầu thiết kế chuyên nghiệp hơn. Đã thay site/index.html, guide.html, styles.css, language.js; thêm mark.svg. Nền sáng ấm/xanh forest, hero hai cột với screenshot app thật, showcase tối có chuyển Light/Dark, feature cards bất đối xứng, quy trình ba bước, privacy/storage, FAQ và download/version rõ ràng. Guide có mục lục sticky và anchors. Không claim editor/autozoom/performance đã có.
+- Giữ English/Tiếng Việt, local preference, release/version/hash bindings và pipeline hiện có. Không thêm font/network dependency/analytics. Không thay app bundle hay media.
+- scripts/test-site.swift + test-site.sh dùng WebKit/AppKit có sẵn: 2 pages × 6 widths (1440/1024/768/600/390/320) × 2 languages, overflow, ảnh/local links, version tokens, mobile menu, Escape/focus, appearance và FAQ state. Đã render/xem ảnh hero desktop/mobile, feature/showcase/FAQ/guide. Không suy ra screen-reader/touch trên thiết bị thật từ DOM tests.
+- Kiểm thử tìm lỗi thực: feature image bị kéo giãn do height attribute; regression fail rồi sửa height:auto + explicit cover crop. Review độc lập tìm P2 menu mobile focus bỏ qua nav; regression fail rồi chuyển focus tới link đầu khi mở, Escape trả về nút. Suite cuối được ghi theo output thực, không sửa tolerance để che lỗi.
+- Bản xem thử sinh tại dist/site từ app/DMG 0.2.0 hiện có; chưa push/deploy bản thiết kế mới. Giữ thay đổi status/changelog release trước đó. AGENTS.md yêu cầu permission trước push; remote deployment pending owner.
+- Xác minh cuối: WebKit acceptance PASS cho đủ 24 tổ hợp trang/width/ngôn ngữ, delivery metadata regression PASS, bash syntax và git diff --check PASS. App tests không chạy lại vì không đổi app. PNG review ở $TMPDIR/tutoframe-pages-review, bản hero copy dist/pages-redesign-preview.png.
+
+## Chẩn đoán GitHub hosted runner — 2026-12-08
+
+- Run 48070993135 (publish #1, commit db1a2d3): API cho biết package created 13:31:02Z, completed/cancelled 13:46:02Z; runner_name rỗng, steps=[]; release/pages skipped. Chưa có evidence build/test code chạy hoặc fail trên CI.
+- GitHub Docs hiện liệt kê macos-26 là runner arm64 hợp lệ; GitHub Status summary tại lúc kiểm tra báo Actions operational, không có active incident. Không đủ bằng chứng kết luận nguyên nhân nội bộ provisioning/capacity hay nhãn sai.
+- Đã thử rerun failed jobs qua connector: GitHub trả 403 Resource not accessible by integration. Không có run mới được tạo qua thao tác này; owner cần Actions → run → Re-run failed jobs. Đây là quyền Actions của integration, không phải bằng chứng lỗi billing/quyền code của owner. Không sửa nhãn runner hoặc tuyên bố CI pass.
