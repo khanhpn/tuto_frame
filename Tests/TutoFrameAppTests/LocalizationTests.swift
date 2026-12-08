@@ -33,3 +33,15 @@ private actor UpdateProbe: UpdateChecking {
     #expect(await service.calls == 1)
     #expect(controller.message == "You have the newest published version.")
 }
+
+@MainActor @Test func recordingSettingHelpIsAvailableInBothLanguages() throws {
+    let suite = "TutoFrameHelpTest-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let language = AppLocalization(defaults: defaults)
+    let help = [RecordingHelp.codec, RecordingHelp.frameRate, RecordingHelp.countdown, RecordingHelp.output, RecordingHelp.systemAudio, RecordingHelp.microphone, RecordingHelp.cursor, RecordingHelp.position, "Recording settings explained"]
+    language.language = .vietnamese
+    for key in help { #expect(language.text(key) != key) }
+    language.language = .english
+    for key in help { #expect(language.text(key) == key) }
+}

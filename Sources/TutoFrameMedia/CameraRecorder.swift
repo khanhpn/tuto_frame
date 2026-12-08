@@ -4,13 +4,24 @@ import CoreMedia
 import TutoFrameCore
 
 public struct CameraDescriptor: Identifiable, Sendable { public let id: String; public let title: String }
+/// Apple can report a stop condition while explicitly marking the movie playable.
+/// Only the native success flag permits validation to continue; real/unknown errors stay fatal.
+enum CameraFileCompletion {
+    static func failureDescription(_ error: (any Error)?) -> String? {
+        guard let error else { return nil }
+        let native = error as NSError
+        if native.domain == AVFoundationErrorDomain,
+           (native.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? NSNumber)?.boolValue == true { return nil }
+        return "\(native.localizedDescription) (\(native.domain), \(native.code))"
+    }
+}
 private enum CameraEvent: Sendable { case started(CMTime), finished(String?) }
 private final class CameraDelegate: NSObject, AVCaptureFileOutputRecordingDelegate, Sendable {
     let receive: @Sendable (CameraEvent) -> Void
     init(receive: @escaping @Sendable (CameraEvent) -> Void) { self.receive = receive }
     @available(macOS 15.2, *)
     func fileOutput(_ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL, startPTS: CMTime, from connections: [AVCaptureConnection]) { receive(.started(startPTS)) }
-    func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: (any Error)?) { receive(.finished(error?.localizedDescription)) }
+    func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: (any Error)?) { receive(.finished(CameraFileCompletion.failureDescription(error))) }
 }
 
 /// Owns session configuration and synchronous device operations off the main actor.
@@ -153,10 +164,15 @@ public actor CameraRecorder {
         stopRequested = true
         armTimeout(id: token, seconds: 30)
         if output?.isRecording == true { output?.stopRecording() }
+        // Keep capture alive until the file delegate has drained pending samples.
+        // Teardown must also run when waiting times out or reports a genuine failure.
+        defer {
+            session?.stopRunning()
+            if session?.isRunning != true { clear() }
+        }
+        try await waitForFinish()
         session?.stopRunning()
         if session?.isRunning != true { previewSource = nil }
-        defer { if session?.isRunning != true { clear() } }
-        try await waitForFinish()
         let facts = try await validator.validate(temporary)
         guard facts.audioTracks == 0 else { throw RecordingError.invalid("Camera output unexpectedly contains audio. The file was retained for inspection.") }
         try FileManager.default.moveItem(at: temporary, to: destination)

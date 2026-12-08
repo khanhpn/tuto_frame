@@ -32,3 +32,7 @@ The current direct mode fits within 1920×1080 and uses native automatic quality
 
 Use [official Releases](https://github.com/khanhpn/tuto_frame/releases) to obtain a newer preview and its checksum. Stop recording and quit before replacing TutoFrame. Existing local recordings are separate from the app bundle. Public previews are ad-hoc signed, not notarized; macOS may restrict downloaded apps. Use local source builds if necessary, without disabling OS security.
 
+
+## Recording settings
+
+Hover over Codec, FPS or Countdown for an explanation, or expand Recording settings explained. H.264 favors playback compatibility; HEVC can reduce size at similar quality but needs compatible players. Start with 30 fps for tutorials; 60 fps is smoother for motion but can increase processing and size. Countdown gives time to switch apps before capture. MP4 output fits within 1080p; quality and bitrate are automatic.

@@ -93,8 +93,8 @@ public actor ScreenCameraRecorder: RecordingBackend {
             async let cameraResult = stopCamera()
             let results = await (screenResult, cameraResult)
             var errors: [String] = []
-            switch results.0 { case .success(let url): screenURL = url; case .failure(let error): errors.append(error.localizedDescription) }
-            switch results.1 { case .success(let url): cameraURL = url; case .failure(let error): errors.append(error.localizedDescription) }
+            switch results.0 { case .success(let url): screenURL = url; case .failure(let error): errors.append("Screen: \(error.localizedDescription)") }
+            switch results.1 { case .success(let url): cameraURL = url; case .failure(let error): errors.append("Camera: \(error.localizedDescription)") }
             guard errors.isEmpty, let screenURL, let cameraURL else { throw RecordingError.invalid(errors.joined(separator: "\n")) }
             guard let screenHost = await screen.captureStartHostTime, let cameraHost = await camera.startHostTime else { throw RecordingError.invalid("Native synchronization timestamps are missing. Source tracks were retained.") }
             let screenOrigin = try await fileOrigin(screenURL, firstHostTime: screenHost)

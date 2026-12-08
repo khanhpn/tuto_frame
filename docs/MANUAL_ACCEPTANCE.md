@@ -48,3 +48,9 @@ Gửi kết quả thực tế: OS, nguồn, codec, âm thanh bật/tắt, thời
 5. While recording, the update action must be disabled and no automatic check should begin. Stop/Quit before installing. No source media is moved/deleted by the update flow.
 
 Remote delivery acceptance: push an authorized reviewed main change; inspect native package, release and pages jobs; verify tag SHA, app version, metadata version/checksum and Pages link. Retry an old failed Pages run after a newer release and confirm it skips deployment. These remote/device checks remain pending until actual execution.
+
+## Camera finalization regression (2026-12-09, owner pending)
+
+Use the newly built `dist/TutoFrame.app` (`make run`), not an older Applications copy. Select a display and camera, enable webcam and record 15–30 seconds. Stop normally from TutoFrame and wait for overlay export. Expected: Saved and validated, independent screen/camera tracks and playable composed MP4, with the end of both tracks intact. Repeat three times, then verify one screen-only recording. Do not delete previous failed-session folders. If this fails, report the displayed Camera/Screen error and native domain/code; no private footage is needed.
+
+Hover over Codec/FPS/Countdown and verify explanations. Expand Recording settings explained, switch English/Tiếng Việt, and check the same guidance remains readable. Live permission/camera behavior and tooltip hover interaction require owner confirmation; fixture rendering and translation tests alone do not certify them.

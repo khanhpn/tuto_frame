@@ -115,3 +115,10 @@
 - Nhấn mạnh native, không runtime trình duyệt/package Swift ngoài, không tài khoản/upload và pipeline ghi đĩa có queue giới hạn. Không tuyên bố ít CPU/RAM hơn đối thủ khi chưa benchmark.
 - Hiển thị dung lượng DMG lấy động từ artifact từng release; bản local hiện tại 1.404.881 byte, hiển thị 1.4 MB. Phân biệt dung lượng tải với cài đặt/RAM.
 - Kiểm tra WebKit desktop/mobile, sửa bảng mobile xếp dọc vẫn giữ semantics và ngôn ngữ. Test delivery/version/dung lượng động PASS; không thay ứng dụng native.
+
+## Sửa dừng webcam và giải thích thông số quay — 2026-12-09
+- Sửa thứ tự dừng camera: chờ delegate ghi xong file trước khi teardown session; vẫn teardown khi lỗi/timeout.
+- Xử lý cờ AVErrorRecordingSuccessfullyFinishedKey của AVFoundation: file được native đánh dấu hoàn tất vẫn phải qua validator trước publication; lỗi thật/không rõ và camera dừng bất ngờ vẫn thất bại, giữ nguồn.
+- Giữ domain/code lỗi camera và nhãn Camera/Screen trong chẩn đoán; thông báo footer không cắt ở ba dòng, trạng thái lỗi dùng màu cảnh báo.
+- Thêm tooltip Anh–Việt cho Codec/FPS/Countdown/output/audio/cursor/position và mục mở rộng Giải thích thông số quay; cập nhật Help offline.
+- Regression classification và localization cùng full native suite 39 tests PASS. Quay webcam thật sau bản sửa vẫn chờ owner xác nhận; không coi lỗi runtime đã được nghiệm thu chỉ từ tests.

@@ -69,3 +69,9 @@ Tải bản mới và checksum từ [Releases chính thức](https://github.com/
 ## Acceptance / Nghiệm thu
 
 See [MANUAL_ACCEPTANCE.md](MANUAL_ACCEPTANCE.md) for real permission, camera LED, audio and duration tests. Passing automated tests does not certify those device checks.
+
+## Recording option explanations / Giải thích thông số quay
+
+Hover over Codec, FPS, Countdown, system audio, microphone or cursor to see native help. Expand **Recording settings explained** to read the main explanations without hovering. H.264 is a compatibility-oriented choice; HEVC may reduce size at similar quality but needs compatible playback. 30 fps is a useful tutorial starting point; 60 fps favors smooth motion and can increase work and size. Countdown gives time to switch apps. Quality/bitrate remain automatic.
+
+Rê chuột lên Codec, FPS, Đếm ngược, system audio, mic hoặc con trỏ để xem tooltip. Mở **Giải thích thông số quay** để đọc mà không cần rê chuột. H.264 ưu tiên tương thích; HEVC có thể giảm dung lượng nhưng cần trình phát hỗ trợ. 30 fps phù hợp bắt đầu quay tutorial; 60 fps mượt hơn nhưng có thể tăng xử lý/dung lượng. Đếm ngược cho thời gian chuyển app; chất lượng/bitrate vẫn tự động.

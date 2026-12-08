@@ -26,3 +26,7 @@ Cmd+Shift+R chỉ hoạt động khi app active, không phải phím toàn hệ 
 
 Tải bản mới và checksum từ [Releases chính thức](https://github.com/khanhpn/tuto_frame/releases). Stop rồi Cmd+Q trước khi thay app. Video lưu ngoài app bundle. Preview ký ad-hoc, chưa notarize nên macOS có thể chặn bản tải về. Có thể build local từ source; không tắt bảo mật hệ điều hành.
 
+
+## Thông số quay
+
+Rê chuột lên Codec, FPS hoặc Đếm ngược để xem giải thích, hoặc mở Giải thích thông số quay. H.264 ưu tiên tương thích; HEVC có thể giảm dung lượng ở chất lượng tương đương nhưng cần trình phát hỗ trợ. Bắt đầu với 30 fps cho tutorial; 60 fps mượt hơn khi chuyển động nhưng có thể tăng xử lý và dung lượng. Đếm ngược cho bạn thời gian chuyển app trước quay. MP4 vừa trong khung 1080p; bitrate và chất lượng được chọn tự động.

@@ -73,7 +73,7 @@ struct RecordingView: View {
                 Text(L(model.captureMode == .window ? "Capture only the window you select." : "Capture the entire selected display.")).font(.caption).foregroundStyle(.secondary)
             }
             Divider()
-            switchRow(L("Show cursor"), icon: "cursorarrow", value: $model.settings.showCursor).controlSize(.small)
+            switchRow(L("Show cursor"), icon: "cursorarrow", value: $model.settings.showCursor).controlSize(.small).help(L(RecordingHelp.cursor))
             HStack {
                 Label(L(model.screenAllowed ? "Screen access allowed" : "Screen access needed"), systemImage: model.screenAllowed ? "checkmark.shield" : "exclamationmark.shield")
                     .font(.caption).foregroundStyle(model.screenAllowed ? Color.secondary : Color.orange)
@@ -85,9 +85,9 @@ struct RecordingView: View {
     }
     private var audioCard: some View {
         RecordingCard(L("Audio"), icon: "waveform") {
-            switchRow(L("System audio"), icon: "speaker.wave.2", value: $model.settings.systemAudio)
+            switchRow(L("System audio"), icon: "speaker.wave.2", value: $model.settings.systemAudio).help(L(RecordingHelp.systemAudio))
             Divider()
-            switchRow(L("Microphone"), icon: "mic", value: $model.settings.microphone)
+            switchRow(L("Microphone"), icon: "mic", value: $model.settings.microphone).help(L(RecordingHelp.microphone))
                 .onChange(of: model.settings.microphone) { _, enabled in if enabled { Task { await model.requestMicrophone() } } }
             if model.settings.microphone {
                 Picker(L("Input"), selection: $model.selectedMicrophone) {
@@ -121,7 +121,7 @@ struct RecordingView: View {
                 }.pickerStyle(.segmented).labelsHidden().accessibilityLabel(L("Camera shape"))
                 Picker(L("Position"), selection: $model.webcamSettings.corner) {
                     ForEach(OverlayCorner.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
-                }
+                }.help(L(RecordingHelp.position))
                 HStack {
                     Text(L("Size")).font(.subheadline)
                     Slider(value: $model.webcamSettings.widthFraction, in: 0.15...0.4, step: 0.05)
@@ -135,12 +135,20 @@ struct RecordingView: View {
     }
     private var outputCard: some View {
         RecordingCard(L("Recording"), icon: "slider.horizontal.3") {
-            Picker(L("Codec"), selection: $model.settings.codec) { ForEach(model.codecs, id: \.self) { Text(L($0.rawValue)).tag($0) } }
+            Picker(L("Codec"), selection: $model.settings.codec) { ForEach(model.codecs, id: \.self) { Text(L($0.rawValue)).tag($0) } }.help(L(RecordingHelp.codec)).accessibilityHint(L(RecordingHelp.codec))
             HStack(spacing: 18) {
-                Picker(L("FPS"), selection: $model.settings.framesPerSecond) { ForEach([24, 30, 60], id: \.self) { Text("\($0)").tag($0) } }
-                Picker(L("Countdown"), selection: $model.settings.countdown) { ForEach([0, 3, 5, 10], id: \.self) { Text(L($0 == 0 ? "Off" : "\($0)s")).tag($0) } }
+                Picker(L("FPS"), selection: $model.settings.framesPerSecond) { ForEach([24, 30, 60], id: \.self) { Text("\($0)").tag($0) } }.help(L(RecordingHelp.frameRate)).accessibilityHint(L(RecordingHelp.frameRate))
+                Picker(L("Countdown"), selection: $model.settings.countdown) { ForEach([0, 3, 5, 10], id: \.self) { Text(L($0 == 0 ? "Off" : "\($0)s")).tag($0) } }.help(L(RecordingHelp.countdown)).accessibilityHint(L(RecordingHelp.countdown))
             }
-            Text(L("MP4 · Up to 1080p · Automatic quality")).font(.caption).foregroundStyle(.secondary)
+            Text(L("MP4 · Up to 1080p · Automatic quality")).font(.caption).foregroundStyle(.secondary).help(L(RecordingHelp.output))
+            DisclosureGroup(L("Recording settings explained")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L(RecordingHelp.codec))
+                    Text(L(RecordingHelp.frameRate))
+                    Text(L(RecordingHelp.countdown))
+                    Text(L(RecordingHelp.output))
+                }.font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }.font(.caption)
         }.disabled(model.busy)
     }
     private var storageCard: some View {
@@ -158,9 +166,9 @@ struct RecordingView: View {
                 Label(L(reason), systemImage: "exclamationmark.circle.fill").font(.subheadline).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let message = model.message { Text(L(message)).font(.caption).foregroundStyle(.secondary).lineLimit(3).textSelection(.enabled) }
+            if let message = model.message { Text(L(message)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).textSelection(.enabled) }
             HStack(spacing: 12) {
-                Circle().fill(model.isRecording ? Color.red : (model.setupIssue == nil ? Color.teal : Color.orange)).frame(width: 8, height: 8)
+                Circle().fill(model.isRecording ? Color.red : (model.setupIssue == nil && !["Finalization failed", "Recording failed"].contains(model.status) ? Color.teal : Color.orange)).frame(width: 8, height: 8)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(L(model.footerStatus == "Recording" ? "Recording active" : model.footerStatus)).font(.headline).lineLimit(2)
                     if model.busy || model.lastOutput != nil { Text("\(Int(model.seconds) / 60):\(String(format: "%02d", Int(model.seconds) % 60)) · \(ByteCountFormatter.string(fromByteCount: Int64(model.bytes), countStyle: .file))").font(.caption).monospacedDigit().foregroundStyle(.secondary) }
