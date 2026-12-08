@@ -81,3 +81,9 @@ On a failed native job, download `test-diagnostics-<run_number>` (or `test-diagn
 ### Hosted media test exclusion
 
 Both workflows explicitly use `TUTOFRAME_TEST_PROFILE=hosted`. Five encode/render integration functions are excluded after hosted VM crashes; Core, App, storage, capability and corrupt-media tests remain required. Compilation, signing and DMG verification still run. Release notes disclose the gap. The local default remains full coverage: `make test` or `TUTOFRAME_TEST_PROFILE=full make test`. See [BUILD_RELEASE.md](../BUILD_RELEASE.md#hosted-runner-test-exception-owner-authorized-2026-12-09) for the exact exclusions. A published preview does not certify hardware recording or the omitted tests on that runner.
+
+### Old release download retention
+
+After a successful Pages deployment, the separate `cleanup` job rechecks that its version is still the newest published numeric version and that its three download assets exist. It then removes only `TutoFrame-arm64.dmg`, `SHA256SUMS` and `version.json` from older published `vX.Y.Z` releases. Tags, release notes, drafts, newer releases and other assets are retained. No cleanup runs after a failed or skipped Pages deployment. Cleanup failures fail the cleanup job; they do not undo a successful deployment. Rerunning the cleanup tolerates assets already removed.
+
+Historical download links will stop working by design. An old publication rerun cannot restore retired downloads through the immutable-release path; use a new version for a new build. Workflow artifacts retain their separate existing 7/14-day retention policies. This policy changes historical asset retention, not the immutable bytes of a retained asset.

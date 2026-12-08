@@ -274,3 +274,13 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Đổi sang `gh api --paginate --jq` xuất các version hợp lệ không phải draft; sort numeric ba thành phần trên toàn bộ các trang. Giữ `pipefail` để lỗi API không thành kết quả deploy thành công, từ chối danh sách trống và chống rollback release cũ.
 - `scripts/test-publication.sh`: regression mới FAIL với script cũ do `--slurp`; sau sửa PASS immutable assets/tag/draft retry, rollback, version 0.2.9/0.2.100/0.10.1/1.0.0, empty result và API failure. Đây là CLI fixture, không phải deployment thực. `bash -n` và `git diff --check` PASS.
 - Không thay app/media và không chạy lại native suite cho sửa script này. Chưa push hoặc xác nhận Pages remote.
+
+## Tự dọn download của release cũ — 2026-12-09
+- Owner yêu cầu xóa asset cũ khi deploy version mới. Triển khai `scripts/cleanup-release-assets.sh`, job cleanup trong publish workflow chỉ sau `pages.outputs.deployed == true`; quyền contents write chỉ ở cleanup job riêng. Job PR/release chạy harness trước packaging.
+- Chỉ xóa ba asset do pipeline quản lý (DMG/SHA256SUMS/version.json) của published numeric versions cũ hơn. Giữ current/future, draft, tag, notes và custom assets. Xác nhận latest + đủ asset hiện tại; fetch toàn bộ kế hoạch trước mutation; lỗi không bị nuốt. Download lịch sử sẽ không còn, documented trong DELIVERY.
+- `scripts/test-release-cleanup.sh`: PASS bằng CLI fixtures cho numeric ordering (0.2.9/0.2.100), current/future/custom bảo vệ, empty retry, stale version, payload thiếu và API lỗi trước xóa. `bash -n`/`git diff --check` PASS. Không phải remote integration; chưa push/chưa thực hiện xóa asset GitHub.
+
+## Link download Pages theo release mới — 2026-12-09
+- Cơ chế hiện có trong site.swift đã tạo download URL từ version release và thay toàn bộ token ở index/guide; workflow deploy Pages đó thành công trước khi job cleanup xóa payload cũ.
+- Bổ sung regression thực thi generator hai lần vào cùng output, nâng 0.2.123 → 0.2.124 với app/delivery fixture khớp. Kiểm tra mọi installer href trên index/guide chỉ còn URL version mới, text version cũ biến mất và version.json đổi theo. `scripts/test-delivery.sh` exit 0; fixture kiểm tra generator, không phải build/release thực.
+- Không cần thay HTML/JS hoặc thêm network update lúc tải trang. Chưa push/deploy remote.

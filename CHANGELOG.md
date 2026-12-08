@@ -100,3 +100,12 @@
 - Bỏ tổ hợp `gh api --slurp --jq` không được hỗ trợ; dùng `--paginate --jq` lấy version trên từng trang, rồi sắp xếp số trên toàn bộ kết quả.
 - Giữ chống rollback khi retry release cũ; bỏ draft/tag không hợp lệ, bao gồm preview đã publish. API lỗi hoặc không có version vẫn chặn deploy.
 - Regression fixture tái hiện lỗi cờ CLI trước sửa; sau sửa PASS kiểm tra pagination, thứ tự version số và API failure. Chưa xác nhận deployment remote mới.
+
+## Dọn asset release cũ sau deploy — 2026-12-09
+- Theo yêu cầu owner, thêm job cleanup sau Pages thành công, xóa DMG/checksum/version metadata của các release version cũ hơn.
+- Giữ asset bản mới nhất, release/tag/notes lịch sử, draft và asset ngoài danh sách của TutoFrame. Recheck latest và payload mới; lỗi API lúc lập kế hoạch chặn xóa.
+- CLI fixture PASS phạm vi xóa, giữ bản hiện tại/mới hơn, payload thiếu, stale run và API failure. Chưa xóa asset remote hay push cấu hình.
+
+## Kiểm tra link tải khi nâng version Pages — 2026-12-09
+- Xác nhận generator đã thay DOWNLOAD_URL cho mọi nút tải trên landing và guide theo version release mới, đồng bộ version.json.
+- Thêm regression tạo 0.2.123 rồi nâng cùng output lên 0.2.124, kiểm tra không còn link/version cũ; test delivery PASS. Pages mới deploy trước cleanup asset cũ.

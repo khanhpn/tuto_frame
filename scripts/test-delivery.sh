@@ -23,6 +23,23 @@ test -f "$stage/site/assets/dashboard-light.png"
 if ./scripts/site.sh "$stage/mismatch" 0.2.124 123 abcdef "$stage/TutoFrame-arm64.dmg" 2>/dev/null; then
     echo 'FAIL: website version mismatched the app' >&2; exit 1
 fi
+# Rebuild the same Pages output for a new release: every installer link must move with it.
+plutil -replace CFBundleShortVersionString -string 0.2.124 "$stage/TutoFrame.app/Contents/Info.plist"
+plutil -replace CFBundleVersion -string 124 "$stage/TutoFrame.app/Contents/Info.plist"
+plutil -replace version -string 0.2.124 "$stage/TutoFrame-delivery.plist"
+plutil -replace build -string 124 "$stage/TutoFrame-delivery.plist"
+./scripts/site.sh "$stage/site" 0.2.124 124 abcdef1234567890 "$stage/TutoFrame-arm64.dmg"
+for page in index.html guide.html; do
+    links=$(/usr/bin/grep -oE 'https://github.com/khanhpn/tuto_frame/releases/download/v[^" ]+' "$stage/site/$page" | sort -u)
+    [[ "$links" == 'https://github.com/khanhpn/tuto_frame/releases/download/v0.2.124/TutoFrame-arm64.dmg' ]] || { echo "FAIL: stale or missing download link in $page"; exit 1; }
+    if /usr/bin/grep -q '0.2.123' "$stage/site/$page"; then echo "FAIL: old version retained in $page"; exit 1; fi
+done
+/usr/bin/plutil -extract version raw -o - "$stage/site/version.json" | /usr/bin/grep -q '^0.2.124$'
+# Restore the fixture version for the remaining negative cases.
+plutil -replace CFBundleShortVersionString -string 0.2.123 "$stage/TutoFrame.app/Contents/Info.plist"
+plutil -replace CFBundleVersion -string 123 "$stage/TutoFrame.app/Contents/Info.plist"
+plutil -replace version -string 0.2.123 "$stage/TutoFrame-delivery.plist"
+plutil -replace build -string 123 "$stage/TutoFrame-delivery.plist"
 printf changed >> "$stage/TutoFrame-arm64.dmg"
 if ./scripts/site.sh "$stage/changed" 0.2.123 123 abcdef "$stage/TutoFrame-arm64.dmg" 2>/dev/null; then
     echo 'FAIL: changed installer accepted after verification' >&2; exit 1

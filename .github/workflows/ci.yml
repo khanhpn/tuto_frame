@@ -31,6 +31,7 @@ jobs:
           bash -n scripts/*.sh
           ./scripts/test-delivery.sh
           ./scripts/test-publication.sh
+          ./scripts/test-release-cleanup.sh
           ./scripts/test-test-driver.sh
       - name: Test, build, sign and verify installer
         run: make release

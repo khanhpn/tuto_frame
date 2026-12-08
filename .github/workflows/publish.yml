@@ -44,6 +44,7 @@ jobs:
           bash -n scripts/*.sh
           ./scripts/test-delivery.sh
           ./scripts/test-publication.sh
+          ./scripts/test-release-cleanup.sh
           ./scripts/test-test-driver.sh
       - name: Test, package, sign and validate app and DMG
         run: make release
@@ -108,6 +109,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: ./scripts/publish-release.sh
   pages:
+    outputs:
+      deployed: ${{ steps.deployment.outcome == 'success' }}
     needs: [package, release]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -146,3 +149,21 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
         if: steps.current.outputs.publish == 'true'
+
+  cleanup:
+    needs: [package, pages]
+    if: needs.pages.outputs.deployed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retire older release downloads after successful Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.package.outputs.version }}
+        run: ./scripts/cleanup-release-assets.sh
