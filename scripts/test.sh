@@ -2,6 +2,17 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
+profile=${TUTOFRAME_TEST_PROFILE:-full}
+case "$profile" in
+    full|hosted) ;;
+    *) echo "Unknown TUTOFRAME_TEST_PROFILE: $profile (use full or hosted)" >&2; exit 64 ;;
+esac
+# Explicit owner-authorized CI exclusion. Local tests default to the full suite.
+media_render_tests='nativeSyntheticMoviePassesValidation|nativeOverlayRendersCameraAndPreservesSources|cancellingAfterRenderNeverPublishesOrChangesSources|nativeMirrorAndCornerRenderMatchOptions|nativeShapeMaskPreservesBackgroundAtCorners'
+if [[ "$profile" == hosted ]]; then
+    echo "SKIPPED native encode/render integration on hosted VM: $media_render_tests"
+    echo 'Hardware/video acceptance remains pending; run make test on a physical Mac.'
+fi
 developer=$(xcode-select -p)
 frameworks="$developer/Library/Developer/Frameworks"
 plugin="$developer/usr/lib/swift/host/plugins/testing/libTestingMacros.dylib"
@@ -24,8 +35,12 @@ done
 touch "$root/dist/test-diagnostics/run-start"
 for target in TutoFrameCoreTests TutoFrameMediaTests TutoFrameAppTests; do
     echo "Running $target in its own process (serial test execution)"
+    target_arguments=(--filter "$target")
+    if [[ "$profile" == hosted && "$target" == TutoFrameMediaTests ]]; then
+        target_arguments+=(--skip "$media_render_tests")
+    fi
     set +e
-    swift "${arguments[@]}" --filter "$target" 2>&1 | tee "$root/dist/test-diagnostics/$target.log"
+    swift "${arguments[@]}" "${target_arguments[@]}" 2>&1 | tee "$root/dist/test-diagnostics/$target.log"
     results=("${PIPESTATUS[@]}")
     result=${results[0]}
     if [[ "$result" == 0 && "${results[1]}" != 0 ]]; then result=${results[1]}; fi

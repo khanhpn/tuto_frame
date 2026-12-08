@@ -17,6 +17,8 @@ jobs:
       # Keep the ARM64 host while selecting its preinstalled SDK 26 toolchain.
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       SWIFT_BACKTRACE: enable=yes,interactive=no
+      # Hosted VM encoder/render fixtures crash; physical-Mac make test stays full.
+      TUTOFRAME_TEST_PROFILE: hosted
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -69,6 +71,7 @@ jobs:
           Version: $TUTOFRAME_VERSION · build $TUTOFRAME_BUILD
           Commit: $GITHUB_SHA
           Signature: ad-hoc. Not Developer ID signed or notarized.
+          Native encode/render integration tests are explicitly skipped on the hosted VM after encoder crashes. Logic, storage and corrupt-media tests remain required. Run the full make test suite on a physical Mac.
           Hardware recording, clean-Mac installation and performance acceptance remain pending.
           Verify the installer with: shasum -a 256 -c SHA256SUMS
           EOF_NOTES

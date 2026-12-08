@@ -18,9 +18,10 @@ case "$*" in *--filter*TutoFrameMediaTests*) [[ "$DRIVER_MODE" != fail ]] || exi
 printf 'Test-driver fixture only; no native test execution\n'
 STUB
 chmod +x "$stage/bin/"*
-export PATH="$stage/bin:$PATH" DRIVER_CALLS="$stage/calls" DRIVER_MODE=pass
+export PATH="$stage/bin:$PATH" DRIVER_CALLS="$stage/calls" DRIVER_MODE=pass TUTOFRAME_TEST_PROFILE=full
 "$stage/scripts/test.sh" > "$stage/output" 2>&1
 [[ $(wc -l < "$DRIVER_CALLS" | tr -d ' ') == 3 ]] || { echo 'FAIL: test targets were not isolated'; exit 1; }
+! /usr/bin/grep -q -- '--skip' "$DRIVER_CALLS" || { echo 'FAIL: full profile excluded tests'; exit 1; }
 for target in TutoFrameCoreTests TutoFrameMediaTests TutoFrameAppTests; do
     /usr/bin/grep -E -- "--no-parallel.*--filter $target" "$DRIVER_CALLS" > /dev/null
     test -s "$stage/dist/test-diagnostics/$target.log"
@@ -37,3 +38,11 @@ set -e
 /usr/bin/grep -q 'TutoFrameMediaTests' "$stage/failure-output"
 [[ ! -e "$stage/dist/test-diagnostics/TutoFramePackageTests-old.ips" ]] || { echo 'FAIL: stale crash report mixed into new diagnostics'; exit 1; }
 echo 'Test-driver process isolation, serialization, logs and failure propagation: PASS (CLI stubs only)'
+# Hosted runners may omit only the explicitly named native encode/render fixtures.
+: > "$DRIVER_CALLS"
+export DRIVER_MODE=pass TUTOFRAME_TEST_PROFILE=hosted
+"$stage/scripts/test.sh" > "$stage/hosted-output" 2>&1
+[[ $(/usr/bin/grep -c -- '--skip' "$DRIVER_CALLS") == 1 ]] || { echo 'FAIL: hosted media exclusion missing or leaks into other targets'; exit 1; }
+/usr/bin/grep -E -- '--filter TutoFrameMediaTests.*--skip.*nativeSyntheticMoviePassesValidation' "$DRIVER_CALLS" > /dev/null
+/usr/bin/grep -q 'SKIPPED native encode/render integration' "$stage/hosted-output"
+echo 'Hosted profile explicit media exclusions: PASS (CLI stubs only)'
