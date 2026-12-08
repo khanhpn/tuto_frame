@@ -228,3 +228,9 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - `make test` sau sửa: **37 tests pass 1.856s**, gồm regression runtime default mixing trên OS27. Test dùng lookup getter chỉ trong tests để compile với SDK cũ; OS trước27 đánh dấu disabled, không giả là đã test getter không tồn tại.
 - Build toàn app với SDK26.5 vào scratch /tmp đang được xác minh; remote Actions với source mới chưa chạy. Không thay bundle app đang mở, không tự capture hoặc đổi permission. Các gate audio thật/performance/SDK26 runtime vẫn pending.
 - Xác minh cuối SDK26.5: full `swift build --build-system native --sdk …/MacOSX26.5.sdk --scratch-path /tmp/tutoframe-sdk26-compatibility --arch arm64 --product TutoFrame` **exit0, 42.52s**; Core/Media/App đều compile và link thành công. Đây là kết quả SDK26 thật, không chỉ một snippet probe. Còn warning upstream native build engine deprecated; không có compile error. `git diff --check` PASS. Chưa push; GitHub run của commit cũ không tự nhận sửa local.
+
+## Đổi hosted runner theo yêu cầu owner — 2026-12-08
+
+- Owner đồng ý thử macos-15 sau ảnh billing cho thấy compute/storage hiển thị chưa cạn. Đổi jobs.native trong ci.yml và jobs.package trong publish.yml từ macos-26 sang macos-15 ARM64. Đồng bộ docs/DELIVERY.md.
+- Parse YAML bằng Ruby có sẵn và assertions runner mapping: PASS cả hai workflows; xác nhận release/pages vẫn ubuntu-latest. git diff --check PASS. Không đổi code app và không chạy lại suite app cho thay đổi YAML hai dòng.
+- Không khẳng định macos-15 sẽ hết queue hoặc CI đã pass; runtime/compiler của hosted image cần run mới xác minh. Run đã queued giữ workflow từ commit cũ; cần push bản thay đổi rồi xem Requested labels: macos-15. Chưa commit/push hoặc hủy run từ lượt này.

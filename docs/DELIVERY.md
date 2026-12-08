@@ -3,7 +3,7 @@
 ## Pipeline and version policy
 
 - `ci.yml`: PRs and non-main branches receive read-only native tests, app packaging and DMG checks. No secrets, tags, releases or Pages deployment from untrusted PR code.
-- `publish.yml`: main push or manual dispatch on main → native build/test/DMG on `macos-26` arm64 → release job on Ubuntu → Pages job only after release succeeds.
+- `publish.yml`: main push or manual dispatch on main → native build/test/DMG on `macos-15` arm64 → release job on Ubuntu → Pages job only after release succeeds.
 - The preinstalled runner toolchain is inspected; nothing is installed. No xcodebuild/Xcode project is used. Hosted runners may have Xcode preinstalled; the workflow neither installs nor invokes its IDE.
 - `VERSION` defines the local version (initially `0.2.0`). CI keeps major/minor and uses `github.run_number` as patch, e.g. run 37 → `0.2.37`, build `37`. Changing major/minor starts a new line. Never rename the publication workflow or reset its run sequence without checking existing tags.
 - Packaging reads `TUTOFRAME_VERSION` / `TUTOFRAME_BUILD`, validates them and applies them to the **staged** plist before signing. The tracked plist is not modified by CI.

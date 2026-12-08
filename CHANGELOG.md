@@ -68,3 +68,7 @@
 
 - Removed a redundant assignment to the macOS 27-only `SCRecordingOutputConfiguration.mixesAudioWithMicrophone` property. Apple defaults it to true, so a fresh configuration retains native mixing while compiling against SDK 26.
 - Added a runtime-guarded native default-value regression that does not statically reference the newer SDK property. No compiler-version guesses, KVC production workaround or additional toolchain is required.
+
+### Try macOS 15 hosted runners — 2026-12-08
+
+- Switched native PR validation and release packaging jobs from `macos-26` to the standard ARM64 `macos-15` runner after repeated provisioning queues. Ubuntu release/Pages jobs, permissions and publication gates are unchanged. Runner availability and the hosted macOS 15 execution remain unverified until a new run starts.

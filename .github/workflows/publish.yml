@@ -12,7 +12,7 @@ concurrency:
 jobs:
   package:
     if: github.repository == 'khanhpn/tuto_frame' && github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
