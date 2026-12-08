@@ -32,7 +32,7 @@ public actor ScreenCameraRecorder: RecordingBackend {
             if let webcam {
                 let folder = try await store.create(in: destination, id: sessionID, overlay: webcam)
                 sourcesFolder = folder; manifest = CameraSessionManifest(id: sessionID, overlay: webcam)
-                try await camera.start(deviceID: webcam.deviceID, destination: folder.appendingPathComponent("media/camera.mov"))
+                try await camera.start(deviceID: webcam.deviceID, destination: folder.appendingPathComponent("media/camera.mov"), mirroredPreview: webcam.mirrored)
                 try await screen.start(settings: settings, source: source, destination: folder.appendingPathComponent("media"), sessionID: sessionID)
             } else { try await screen.start(settings: settings, source: source, destination: destination, sessionID: sessionID) }
         } catch {
@@ -58,6 +58,7 @@ public actor ScreenCameraRecorder: RecordingBackend {
         return (progress.seconds, progress.bytes, progress.error ?? cameraError)
     }
     public func exportProgress() async -> Float { await exporter.progress() }
+    public func previewSource() async -> CameraPreviewSource? { webcam == nil ? nil : await camera.previewSource }
     public func cancelOverlay() async { if isExporting { await exporter.cancel() } }
     public func checkHealth() async throws {
         try await screen.checkHealth()

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import TutoFrameCore
 
@@ -25,4 +26,19 @@ import Testing
     #expect(late.timelineStart == 1)
     #expect(late.duration == 8)
     #expect(throws: RecordingError.self) { try CameraAlignment.make(screenStart: 100, cameraStart: 120, screenDuration: 10, cameraDuration: 8) }
+}
+
+@Test func circleLayoutIsSquareAndClamped() throws {
+    let rect = try WebcamLayout.rect(canvasWidth: 1920, canvasHeight: 1080, cameraWidth: 1280, cameraHeight: 720, widthFraction: 0.25, corner: .bottomRight, shape: .circle)
+    #expect(rect.width == 480)
+    #expect(rect.height == 480)
+    #expect(rect.x == 1402)
+    #expect(rect.y == 578)
+}
+
+@Test func olderCameraSettingsKeepRectangleShape() throws {
+    let data = Data(#"{"deviceID":"fixture","corner":"Bottom Right","widthFraction":0.25,"mirrored":false}"#.utf8)
+    let settings = try JSONDecoder().decode(WebcamSettings.self, from: data)
+    #expect(settings.effectiveShape == .rectangle)
+    #expect(WebcamSettings().effectiveShape == .circle)
 }

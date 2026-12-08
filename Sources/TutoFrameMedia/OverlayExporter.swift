@@ -64,24 +64,10 @@ public actor OverlayExporter {
         let cameraSize = try await cameraVideo.load(.naturalSize)
         let cameraTransform = try await cameraVideo.load(.preferredTransform)
         let cameraBounds = CGRect(origin: .zero, size: cameraSize).applying(cameraTransform)
-        let rect = try WebcamLayout.rect(canvasWidth: canvas.width, canvasHeight: canvas.height, cameraWidth: abs(cameraBounds.width), cameraHeight: abs(cameraBounds.height), widthFraction: request.settings.widthFraction, corner: request.settings.corner)
-        let base = screenTransform.concatenating(CGAffineTransform(translationX: -screenBounds.minX, y: -screenBounds.minY))
-        var cameraPlacement = cameraTransform.concatenating(CGAffineTransform(translationX: -cameraBounds.minX, y: -cameraBounds.minY))
-        if request.settings.mirrored {
-            cameraPlacement = cameraPlacement.concatenating(CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: abs(cameraBounds.width), ty: 0))
-        }
-        cameraPlacement = cameraPlacement.concatenating(CGAffineTransform(scaleX: rect.width / abs(cameraBounds.width), y: rect.height / abs(cameraBounds.height)))
-            .concatenating(CGAffineTransform(translationX: rect.x, y: rect.y))
-        let background = AVMutableVideoCompositionLayerInstruction(assetTrack: screenTrack)
-        background.setTransform(base, at: .zero)
-        let foreground = AVMutableVideoCompositionLayerInstruction(assetTrack: cameraTrack)
-        foreground.setTransform(cameraPlacement, at: .zero)
-        if timelineStart > .zero { foreground.setOpacity(0, at: .zero); foreground.setOpacity(1, at: timelineStart) }
-        foreground.setOpacity(0, at: CMTimeAdd(timelineStart, overlayDuration))
-        let instruction = AVMutableVideoCompositionInstruction()
-        instruction.timeRange = CMTimeRange(start: .zero, duration: screenDuration)
-        instruction.layerInstructions = [foreground, background]
+        let rect = try WebcamLayout.rect(canvasWidth: canvas.width, canvasHeight: canvas.height, cameraWidth: abs(cameraBounds.width), cameraHeight: abs(cameraBounds.height), widthFraction: request.settings.widthFraction, corner: request.settings.corner, shape: request.settings.effectiveShape)
+        let instruction = WebcamVideoInstruction(timeRange: CMTimeRange(start: .zero, duration: screenDuration), screenID: screenTrack.trackID, cameraID: cameraTrack.trackID, screenTransform: screenTransform, cameraTransform: cameraTransform, canvas: canvas, rect: rect, cameraRange: CMTimeRange(start: timelineStart, duration: overlayDuration), shape: request.settings.effectiveShape, mirrored: request.settings.mirrored)
         let videoComposition = AVMutableVideoComposition()
+        videoComposition.customVideoCompositorClass = WebcamVideoCompositor.self
         videoComposition.renderSize = canvas
         videoComposition.frameDuration = CMTime(value: 1, timescale: Int32(request.framesPerSecond))
         videoComposition.instructions = [instruction]
@@ -108,7 +94,7 @@ public actor OverlayExporter {
             guard abs(rendered.duration - screenDuration.seconds) <= max(0.1, 2 / Double(request.framesPerSecond)),
                   abs(rendered.width - canvas.width) < 1, abs(rendered.height - canvas.height) < 1,
                   rendered.audioTracks == (audioParameters.isEmpty ? 0 : 1) else {
-                throw RecordingError.invalid("Overlay output duration, dimensions or audio mix did not match the source. Original tracks were preserved.")
+                throw RecordingError.invalid("Overlay validation failed: got \(rendered.width)×\(rendered.height), \(rendered.duration)s, \(rendered.audioTracks) audio tracks; expected \(canvas.width)×\(canvas.height), \(screenDuration.seconds)s, \(audioParameters.isEmpty ? 0 : 1) audio tracks. Original tracks were preserved.")
             }
             try Task.checkCancellation()
             if cancelled { throw CancellationError() }

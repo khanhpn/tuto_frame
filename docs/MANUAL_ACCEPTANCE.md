@@ -29,3 +29,12 @@ Gửi kết quả thực tế: OS, nguồn, codec, âm thanh bật/tắt, thời
 5. Quay phiên khác, Stop rồi Cancel Overlay trong lúc ghép. Source Tracks vẫn mở được hai nguồn; không xuất hiện tutorial.mp4 được coi là thành công khi bị hủy. Thử Quit lúc đang ghép và chọn Cancel Export and Quit.
 6. Thử camera off: không có Camera permission prompt/LED/access; screen-only vẫn chạy. Thử ngắt webcam khi quay, app phải báo lỗi và dừng an toàn, không tự đổi camera.
 7. Sync 1/10/30 phút, playback source/output và theo dõi drift chưa thể suy ra từ synthetic tests. Ghi actual OS/device/duration/audio settings/lỗi. Không reset TCC.
+
+## Webcam live và dashboard mới
+- Bật webcam, chọn camera, Shape = Circle, Position = Bottom Right, chọn nguồn rồi Start. Khi camera bắt đầu chạy phải có bubble live nổi góc phải, hình thật chuyển động; đổi sang editor/browser vẫn thấy bubble, không lấy focus gõ.
+- Drag chỉ di chuyển preview trên desktop. Position/Size/Shape đã chọn lúc Start là cấu hình video xuất; chưa có keyframe reposition trong lúc quay.
+- Stop: bubble phải biến mất khi camera dừng, không đợi toàn bộ export mới biến mất; LED tắt và nguồn MOV còn nguyên. Quit/Cancel export không để lại bubble treo.
+- Thử Circle/Rounded/Rectangle và mirror, so sánh preview với MP4: shape/crop/mirror khớp, góc bo của bubble không che mất nội dung nền trong file xuất. Raw screen không có thêm một bubble trùng, raw camera không bị crop.
+- Thử màn hình phụ/Retina/window/selection. Display/Selection đặt preview trên display đã chọn; window mode dùng màn hình chính của app, có thể drag preview.
+- UI mới: hai cột, footer Setup required/permission/Start/Stop luôn thấy; đổi sáng/tối và kích thước cửa sổ tối thiểu. Quay keyboard shortcut Cmd+Shift+R là shortcut trong app, không phải global hotkey.
+- Native UI snapshot tests dùng fixture metadata và một preview layer chưa nối input/không start session; đó không phải bằng chứng camera phần cứng. Chỉ owner tests ở trên xác nhận live/LED/drag/teardown.

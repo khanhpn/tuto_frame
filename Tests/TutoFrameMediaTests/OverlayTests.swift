@@ -155,3 +155,20 @@ private actor FinishGateValidator: MediaValidating {
     #expect(blue[2] > 150 && blue[1] < 100)
     #expect(try Data(contentsOf: camera) == before)
 }
+
+@Test(arguments: [WebcamShape.circle, .rounded, .rectangle]) func nativeShapeMaskPreservesBackgroundAtCorners(shape: WebcamShape) async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let screen = folder.appendingPathComponent("screen.mp4"), camera = folder.appendingPathComponent("camera.mov"), result = folder.appendingPathComponent("shape.mp4")
+    try await makeColorMovie(screen, width: 320, height: 180, red: 240, blue: 0)
+    try await makeColorMovie(camera, width: 80, height: 60, red: 0, blue: 240)
+    var options = WebcamSettings(); options.deviceID = "fixture"; options.shape = shape
+    _ = try await OverlayExporter().export(OverlayExportRequest(screenURL: screen, cameraURL: camera, screenStart: 100, cameraStart: 100, settings: options, destination: result))
+    let image = try await AVAssetImageGenerator(asset: AVURLAsset(url: result)).image(at: CMTime(seconds: 0.5, preferredTimescale: 600)).image
+    let corner = try pixel(image, x: 235, y: shape == .circle ? 97 : 117)
+    let center = try pixel(image, x: 274, y: shape == .circle ? 136 : 146)
+    #expect(center[2] > 150 && center[0] < 100)
+    if shape == .rectangle { #expect(corner[2] > 150 && corner[0] < 100) }
+    else { #expect(corner[0] > 150 && corner[2] < 100) }
+}

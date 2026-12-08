@@ -25,3 +25,19 @@
 - Thêm session manifest schema 1 atomic, relative paths, reject traversal/symlink/schema lạ và không overwrite.
 - Thêm kiểm thử export/pixel/audio/mirror/corners/cancel/source integrity; tổng 22 tests đạt trước build đóng gói.
 - Theo yêu cầu owner, ưu tiên camera slice trước khi các gate toàn bộ M1/M2 hoàn tất. Không đánh dấu M3/M4 toàn bộ là xong. Camera thật/sync dài hạn còn pending; chưa có live camera preview hay editor camera.
+
+## Sửa Start bị khóa do Microphone — 2026-12-08
+- Owner xác nhận tắt Microphone thì Start sáng: gate microphone authorization đang chặn, không phải chưa chọn Display/Camera.
+- Tách RecordingSetup policy có semantic issue; hiển thị lý do ở footer ngoài vùng cuộn và dùng Setup required thay Ready khi thiếu điều kiện.
+- Start idle cho phép bấm để xem preflight alert; không gọi backend khi thiếu quyền/source/region/camera. Chỉ khóa tạm khi loading/chọn vùng.
+- Hiển thị Microphone access (Allowed/Not requested/Denied/Restricted), Allow Microphone và Privacy Settings; alert Start có hành động Allow trực tiếp. Không tự ghi sau khi grant.
+- Thêm ba test source/camera/mic/region; tổng 25 tests đạt trước packaging.
+
+## Webcam live bo tròn và dashboard native — 2026-12-08
+- Thêm AVCaptureVideoPreviewLayer và NSPanel nổi không chiếm focus: live camera ở góc phải khi quay, kéo được preview, ẩn khi camera dừng; không đưa preview lặp vào source màn hình.
+- Thêm Circle (mặc định mới), Rounded, Rectangle cho cả preview và export; giữ camera source nguyên vẹn và đọc được settings cũ thiếu shape.
+- Thêm Core Image/Metal custom video compositor, mask GPU và pixel tests. Sửa containsTweening để giữ đủ đoạn cuối frame tĩnh; không nới output validation để giấu lỗi.
+- Sắp lại UI hai cột native: Capture/Audio, Webcam/Recording/Save; footer trạng thái/quyền/Start/Stop cố định; controls gọn và switch căn phải.
+- Thêm app-level Swift Testing target, regression footer quyền mic và native NSHostingView render sáng/tối. Tổng 30 tests đạt trước đóng gói.
+- Live camera/LED/drag/teardown vẫn cần owner test phần cứng; không tự mở camera trong tests/smoke.
+- Đóng gói cuối: 31 tests pass, signed app + DMG verify/mount pass; kiểm thử host preview có frame/mask trước frame đầu và native launch pass. Camera thật vẫn chờ owner xác nhận.

@@ -1,0 +1,9 @@
+# Live webcam and recording UI
+
+Owner requested a rounded live webcam bubble at the right of the screen and a more professional native recording layout (2026-12-08). Existing execution authorization applies; no redesign approval pause.
+
+- Add native AVCaptureVideoPreviewLayer connected explicitly on CameraRecorder's actor before session start. No pixel/sample buffers are sent to UI. A narrowly scoped immutable CameraPreviewSource bridge exposes only MainActor hosting/layout; it never exposes the AVCaptureSession or lifecycle/configuration APIs. The SDK layer is built offscreen, then visually owned exclusively by MainActor. Document/review this one unsafe SDK boundary rather than adding blanket Sendable to capture types.
+- Show a borderless floating circular bubble at the selected display's bottom-right when camera capture starts. Hide after camera stops. Drag moves the live preview only; export position is the chosen frozen corner. Own app is excluded from raw screen capture, so export overlays the face exactly once.
+- Default shape is Circle for new settings; retain Rectangle for old manifests missing the new optional shape key. Rounded rectangle is also real. A native Core Image custom compositor masks/scales/mirrors camera video on GPU, sharing layout rules with preview and tests. Raw camera stays unmodified.
+- Replace the long form with a compact two-column native card layout: Capture + Audio on the left; Webcam + Output + Storage on the right. Keep a persistent status/action footer with exact setup issues, permission actions and Stop/Cancel.
+- Verify synthetic exported pixels for masks/corners/mirror and source integrity; compile Swift 6, build/sign/DMG, native UI snapshot/smoke where feasible. Camera LED/live rendering/drag and device sync remain owner tests; do not turn camera on automatically for validation.

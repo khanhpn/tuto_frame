@@ -131,3 +131,36 @@ Code reviewer đọc lại các đường lifecycle/privacy/cancel liên quan: k
 - Bundle 2304 KiB trên disk; executable 1,854,704 bytes; DMG **1,190,450 bytes**.
 - SHA-256 DMG: `d86b0c427ecceb75d184064e29d57c73700b925f8d00c13f3fd339c02b71e55b`.
 - Chưa coi synthetic export/smoke là bằng chứng camera phần cứng, audio thực hoặc drift. Quy trình owner ở docs/MANUAL_ACCEPTANCE.md mục Screen + webcam mới.
+
+## Bug Start Recording bị khóa — 2026-12-08
+Owner đã chọn Display + Camera. Phép thử tắt Microphone làm Start sáng, xác định chính điều kiện microphone authorization (cached status khác authorized) đang khóa Start. Toggle mic On là setting mong muốn, chưa bảo đảm TCC đã grant. UI cũ giấu lý do trong Capture Mode phía trên vùng cuộn nhưng footer lại báo Ready.
+
+Đã sửa RecordingSetup.swift + RecordingSetupTests.swift, AppModel.swift và TutoFrameApp.swift: policy issue chung cho footer/action; lý do persistent cạnh Start; Setup required thay Ready; Start idle bấm được để nhận hướng dẫn/Allow action nhưng backend vẫn gated đủ quyền/source/region/camera. Thêm trạng thái quyền mic và nút Allow/Privacy Settings, camera refresh khi quay lại app. Không tự ghi chỉ vì được cấp quyền. Camera/screen consent không bị bỏ qua.
+
+`make test` sau sửa: 25 tests passed, có ba regression test tách thiếu Display, Camera permission/device, Mic permission, Selection region và sai source mode. Reviewer đọc policy/start/footer: không phát hiện P1/P2 hay consent bypass; không dùng review thay hardware test. Bản app đang chạy chưa được thay cho đến khi owner Quit theo BUILD_RELEASE.md; kết quả artifact mới sẽ được ghi ở mục sau.
+
+## Webcam nổi bo tròn + dashboard — 2026-12-08
+Owner xác nhận nút đã hoạt động và yêu cầu thấy mặt trực tiếp ở góc phải khi quay, bo tròn, UI chuyên nghiệp hơn.
+
+Đã triển khai:
+- CameraPreviewSource.swift: một boundary SDK cụ thể `@unchecked Sendable` cho handle immutable của native preview layer chưa gắn UI. CameraRecorder cấu hình layer/connection trước publish; chỉ MainActor attach/layout/detach; không lộ session hoặc gửi sample buffer. Reviewer đã đọc boundary và không phát hiện P1/P2 trong phạm vi được yêu cầu.
+- CameraRecorder có preview connection video-only được nối/config trên actor; giữ capture/movie lifecycle off-main. PreviewSource được bỏ ngay sau khi session dừng, trước chờ writer/file validation.
+- CameraPreviewController.swift: NSPanel borderless/nonactivating/floating, bo tròn, ảnh native aspect-fill và badge camera; không lấy focus khi chuyển app; kéo được vị trí preview. Export vẫn dùng corner snapshot đã chọn (drag chỉ đổi preview).
+- AppModel monitor preview bằng token 250 ms, không update SwiftUI theo frame; hide khi camera dừng/completion/failed cleanup đã xác nhận; nếu capture còn chưa xác nhận dừng thì indicator/lifecycle vẫn active.
+- WebcamShape/Circle/Rounded/Rectangle; optional shape key để manifest cũ đọc thành Rectangle. Camera gốc không crop/mirror phá hủy.
+- WebcamVideoCompositor.swift: Core Image/Metal trực tiếp từ source/output pixel buffers trong callback AVFoundation; không queue frame của app, không CPU readback/CMSampleBuffer actor transfer. Mask/crop/mirror/shape trong MP4 parity bằng pixel tests.
+- RecordingView.swift tách khỏi entrypoint, bố cục hai cột native và footer cố định, source mode/permissions/audio/camera/output/storage thật. Package.swift thêm TutoFrameAppTests.
+
+Bằng chứng trước packaging: `make test` 30 tests passed, gồm 3 shape cases, 4 corner/mirror cases, video/audio/cancel/source integrity, native UI footer Mic denied không báo Ready, NSHostingView render ở 1000×780 sáng/tối. Đã đọc ảnh render layout; ảnh chỉ dùng UI fixture metadata, không có camera giả trong app và không mở capture trong test. Camera hardware live/LED/drag chưa được coi là pass.
+
+Lỗi đã tìm/sửa thật: custom compositor ban đầu containsTweening=false làm output video-only bị cắt từ 2s còn 1.533s; validation chặn publish, tests fail. Đổi containsTweening=true vì compositor phụ thuộc camera active time range, tests đủ duration pass. Không sửa tolerance để qua test.
+
+Các ghi chú cũ “chưa live preview/circle mask” được mục hiện tại thay thế. Chưa đánh dấu toàn bộ M3/M4 hoặc hardware acceptance hoàn tất. App đang chạy cần Stop/Quit trước khi thay bundle theo BUILD_RELEASE.md.
+
+### Artifact webcam live/dashboard đã xác minh
+- Thêm regression `liveBubbleHasVisibleRoundHostBeforeFirstFrame`: native preview layer không nối thiết bị/session không start; host có frame 240×240, radius 120 và mask trước frame đầu. Đã bảo đảm content layout được chạy trước orderFront, tránh host frame rỗng.
+- `make release` cuối exit 0: **31 tests passed 1.389 s**, release compile 2.95 s; app codesign valid, DMG checksum VALID, mount read-only, verify app/Applications symlink/detach pass.
+- Native launch smoke exit 0: finishedLaunching=true, on-screen windows=1, quit bình thường; `make run` exit 0 mở bản mới tại dist/TutoFrame.app. Không mở camera trong smoke.
+- Bundle 2416 KiB trên disk; executable 1,968,688 bytes; DMG **1,301,754 bytes**.
+- SHA-256 DMG: `a03c97e4d42de3d2dcbaef0de4cc1f32290f72bdf7c05bba635ddb63e708ddef`.
+- Native UI ảnh render sáng/tối đã được xem để kiểm tra bố cục; test dùng metadata fixture, không dùng camera giả trong app. Live frame/LED/drag trên thiết bị thật vẫn cần owner.

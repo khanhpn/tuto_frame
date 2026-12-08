@@ -9,7 +9,8 @@ let package = Package(
         .target(name: "TutoFrameMedia", dependencies: ["TutoFrameCore"]),
         .executableTarget(name: "TutoFrameApp", dependencies: ["TutoFrameCore", "TutoFrameMedia"]),
         .testTarget(name: "TutoFrameCoreTests", dependencies: ["TutoFrameCore"]),
-        .testTarget(name: "TutoFrameMediaTests", dependencies: ["TutoFrameMedia"])
+        .testTarget(name: "TutoFrameMediaTests", dependencies: ["TutoFrameMedia"]),
+        .testTarget(name: "TutoFrameAppTests", dependencies: ["TutoFrameApp", "TutoFrameCore", "TutoFrameMedia"])
     ],
     swiftLanguageModes: [.v6]
 )

@@ -30,12 +30,13 @@ public actor CameraRecorder {
     private var temporary: URL?
     private var destination: URL?
     public private(set) var startHostTime: Double?
+    public private(set) var previewSource: CameraPreviewSource?
     private let validator: any MediaValidating
     public init(validator: any MediaValidating = NativeMediaValidator()) { self.validator = validator }
     public static func devices() -> [CameraDescriptor] {
         AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .external], mediaType: .video, position: .unspecified).devices.map { CameraDescriptor(id: $0.uniqueID, title: $0.localizedName) }
     }
-    public func start(deviceID: String, destination: URL) async throws {
+    public func start(deviceID: String, destination: URL, mirroredPreview: Bool = false) async throws {
         guard #available(macOS 15.2, *) else { throw RecordingError.invalid("Screen + webcam requires macOS 15.2 or later for native synchronized timestamps.") }
         guard token == nil else { throw RecordingError.invalid("Camera session is already active.") }
         guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { throw RecordingError.invalid("Allow Camera access before enabling webcam recording.") }
@@ -66,7 +67,21 @@ public actor CameraRecorder {
                 session.commitConfiguration()
                 throw RecordingError.invalid("Camera video connection is unsupported.")
             }
-            session.addConnection(videoConnection); session.commitConfiguration()
+            session.addConnection(videoConnection)
+            let previewLayer = AVCaptureVideoPreviewLayer(sessionWithNoConnection: session)
+            previewLayer.videoGravity = .resizeAspectFill
+            let previewConnection = AVCaptureConnection(inputPort: videoPort, videoPreviewLayer: previewLayer)
+            guard session.canAddConnection(previewConnection) else {
+                session.commitConfiguration()
+                throw RecordingError.invalid("A native live camera preview connection is unavailable.")
+            }
+            session.addConnection(previewConnection)
+            if previewConnection.isVideoMirroringSupported {
+                previewConnection.automaticallyAdjustsVideoMirroring = false; previewConnection.isVideoMirrored = false
+            }
+            session.commitConfiguration()
+            let dimensions = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
+            previewSource = CameraPreviewSource(layer: previewLayer, sourceSize: CGSize(width: Int(dimensions.width), height: Int(dimensions.height)), mirrored: mirroredPreview)
             // The independent source is unmirrored. Mirroring is a non-destructive export option.
             if let connection = output.connection(with: .video), connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false; connection.isVideoMirrored = false
@@ -139,6 +154,7 @@ public actor CameraRecorder {
         armTimeout(id: token, seconds: 30)
         if output?.isRecording == true { output?.stopRecording() }
         session?.stopRunning()
+        if session?.isRunning != true { previewSource = nil }
         defer { if session?.isRunning != true { clear() } }
         try await waitForFinish()
         let facts = try await validator.validate(temporary)
@@ -149,5 +165,6 @@ public actor CameraRecorder {
     private func clear() {
         timeout?.cancel(); timeout = nil
         session = nil; output = nil; delegate = nil; token = nil; temporary = nil; destination = nil
+        previewSource = nil
     }
 }

@@ -25,6 +25,9 @@ import TutoFrameMedia
     @Published var bytes = 0
     @Published var lastOutput: URL?
     @Published var isRecording = false
+    @Published var showSetupAlert = false
+    @Published var setupAlertMessage = ""
+    @Published var setupAlertIssue: RecordingSetupIssue?
     @Published var webcamEnabled = false
     @Published var webcamSettings = WebcamSettings()
     @Published var cameras: [CameraDescriptor] = []
@@ -32,10 +35,13 @@ import TutoFrameMedia
     @Published var exportingCamera = false
     @Published var overlayProgress: Float = 0
     @Published var lastSourcesFolder: URL?
+    @Published var liveCameraVisible = false
     private let catalog = SourceCatalog()
     private let recorder: ScreenCameraRecorder
     private let coordinator: RecordingCoordinator
     private let regionSelector = RegionSelector()
+    private let cameraPreview = CameraPreviewController()
+    private var previewMonitor: Task<Void, Never>?
     private var operation: Task<Void, Never>?
     private var telemetry: Task<Void, Never>?
     private var finalizationMonitor: Task<Void, Never>?
@@ -64,21 +70,21 @@ import TutoFrameMedia
         message = loadWarning
     }
     var availableSources: [SourceDescriptor] { sources.filter { captureMode.accepts($0.id) } }
-    var startDisabledReason: String? {
-        if !screenAllowed { return "Allow Screen Recording, then refresh sources." }
-        if loading { return "Loading displays and windows…" }
-        if selectingRegion { return "Finish selecting the region, or press Esc to cancel." }
-        if availableSources.isEmpty { return "No sources loaded for this mode. Click Refresh Sources; any discovery error appears below." }
-        guard let selectedSource, captureMode.accepts(selectedSource) else { return captureMode == .window ? "Choose a window to record." : "Choose a display to record." }
-        if captureMode == .selection, region == nil { return "Click Select Region, drag an area, then press Return to confirm." }
-        if !codecs.contains(settings.codec) { return "Choose a supported codec." }
-        if settings.microphone, microphoneStatus != .authorized { return "Allow microphone access or turn Microphone off." }
-        if webcamEnabled {
-            if #unavailable(macOS 15.2) { return "Screen + webcam requires macOS 15.2 or later for native synchronization." }
-            if cameraStatus != .authorized { return "Allow Camera access or turn Webcam off." }
-            if !cameras.contains(where: { $0.id == webcamSettings.deviceID }) { return "Choose a connected camera." }
-        }
-        return nil
+    var setupIssue: RecordingSetupIssue? {
+        var setup = RecordingSetup()
+        setup.screenAllowed = screenAllowed; setup.loading = loading; setup.selectingRegion = selectingRegion
+        setup.hasSources = !availableSources.isEmpty; setup.mode = captureMode; setup.source = selectedSource
+        setup.regionSelected = region != nil; setup.codecSupported = codecs.contains(settings.codec)
+        setup.microphoneEnabled = settings.microphone; setup.microphoneAllowed = microphoneStatus == .authorized
+        setup.webcamEnabled = webcamEnabled; setup.cameraAllowed = cameraStatus == .authorized
+        setup.cameraSelected = cameras.contains(where: { $0.id == webcamSettings.deviceID })
+        if #unavailable(macOS 15.2) { setup.webcamSupported = false }
+        return setup.issue
+    }
+    var startDisabledReason: String? { setupIssue?.message }
+    var footerStatus: String {
+        if !busy, setupIssue != nil { return "Setup required" }
+        return !busy && status == "Setup required" ? "Ready" : status
     }
     func changeMode() {
         if let selectedSource, !captureMode.accepts(selectedSource) { self.selectedSource = nil }
@@ -88,6 +94,7 @@ import TutoFrameMedia
         let wasAllowed = screenAllowed
         refreshPermissions()
         if screenAllowed, !busy, !loading, sources.isEmpty || !wasAllowed { await refreshSources() }
+        else if webcamEnabled, !busy, cameraStatus == .authorized { cameras = await catalog.cameras() }
     }
     func refreshPermissions() {
         screenAllowed = CGPreflightScreenCaptureAccess()
@@ -103,6 +110,19 @@ import TutoFrameMedia
         refreshPermissions()
         if microphoneStatus != .authorized { message = "Microphone access is denied. Allow it in System Settings or turn Microphone off." }
         microphones = await catalog.microphones()
+    }
+    var microphonePermissionText: String {
+        switch microphoneStatus {
+        case .authorized: "Allowed"
+        case .notDetermined: "Not requested yet"
+        case .denied: "Denied"
+        case .restricted: "Restricted by macOS"
+        @unknown default: "Unknown"
+        }
+    }
+    func openMicrophonePrivacy() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") else { return }
+        NSWorkspace.shared.open(url)
     }
     func requestCamera() async {
         guard webcamEnabled else { return }
@@ -155,11 +175,15 @@ import TutoFrameMedia
         } catch { message = error.localizedDescription }
     }
     func start() {
-        guard !busy, let source = selectedSource else { return }
-        if let reason = startDisabledReason { message = reason; return }
+        guard !busy else { return }
         refreshPermissions()
-        guard screenAllowed else { message = "Screen Recording permission is required."; return }
-        guard !settings.microphone || microphoneStatus == .authorized else { message = "Allow Microphone access or turn Microphone off."; return }
+        if let issue = setupIssue {
+            setupAlertIssue = issue
+            setupAlertMessage = issue.message
+            status = "Setup required"; showSetupAlert = true
+            return
+        }
+        guard let source = selectedSource else { return }
         do { try settings.validate() }
         catch { message = error.localizedDescription; return }
         var snapshot = settings
@@ -186,6 +210,7 @@ import TutoFrameMedia
                 try Task.checkCancellation()
                 if stopRequested { throw CancellationError() }
                 countdownRemaining = nil; status = "Starting capture…"
+                if let camera = snapshot.webcam { monitorPreview(token: token, settings: camera, source: source) }
                 await recorder.setMicrophone(microphone)
                 try await coordinator.start(settings: snapshot, source: target, destination: destination)
                 guard activeSessionToken == token else { return }
@@ -262,6 +287,7 @@ import TutoFrameMedia
         seconds = metadata.duration
         bytes = Int(metadata.bytes)
         activeSessionToken = nil
+        previewMonitor?.cancel(); previewMonitor = nil; cameraPreview.hide(); liveCameraVisible = false
         finalizationMonitor?.cancel(); finalizationMonitor = nil; exportingCamera = false
         isRecording = false; busy = false; status = "Saved and validated"
         message = "\(Int(metadata.width))×\(Int(metadata.height)) · \(String(format: "%.1f", metadata.duration)) s · \(metadata.audioTracks) audio track(s) · \(ByteCountFormatter.string(fromByteCount: metadata.bytes, countStyle: .file))"
@@ -293,7 +319,30 @@ import TutoFrameMedia
         message = cancelledOverlay ? "Screen and camera files are preserved. Use Source Tracks to open them." : error.localizedDescription
         if needsCleanup {
             message = (message ?? "") + "\nCapture may still be active. Retry Stop; a new recording is blocked until capture is confirmed stopped."
-        } else { activeSessionToken = nil }
+        } else {
+            activeSessionToken = nil
+            previewMonitor?.cancel(); previewMonitor = nil; cameraPreview.hide(); liveCameraVisible = false
+        }
+    }
+    private func monitorPreview(token: UUID, settings: WebcamSettings, source: CaptureSource) {
+        previewMonitor?.cancel()
+        let displayID: UInt32?
+        switch source { case .display(let id), .region(let id, _): displayID = id; case .window: displayID = nil }
+        previewMonitor = Task {
+            while !Task.isCancelled {
+                let liveSource = await recorder.previewSource()
+                guard !Task.isCancelled, activeSessionToken == token, busy else { return }
+                if let liveSource {
+                    do { liveCameraVisible = try cameraPreview.show(liveSource, settings: settings, displayID: displayID) }
+                    catch {
+                        liveCameraVisible = false
+                        message = "Live camera preview could not be displayed: \(error.localizedDescription)"
+                        return
+                    }
+                } else { cameraPreview.hide(); liveCameraVisible = false }
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            }
+        }
     }
     private func monitorFinalization(token: UUID) {
         finalizationMonitor?.cancel()

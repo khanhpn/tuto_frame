@@ -1,18 +1,18 @@
 # TutoFrame 0.1.0 — preview phát triển
 
-Tác giả: KhanhPham. Cập nhật 2026-12-08. Swift/SwiftUI/AppKit native, arm64, không dependency ngoài hay dịch vụ cloud.
+Tác giả: KhanhPham. Native Swift/SwiftUI/AppKit, arm64, không dependency ngoài hay cloud recording. Cập nhật 2026-12-08.
 
 ## Có trong bản này
-- Make build/run/test/release, app ký ad-hoc local, DMG verify và mount test.
-- Full Screen, Window, Selection với consent explicit, nguồn thật, mic/system audio, countdown, Stop, validate/save/play/reveal.
-- Screen + webcam: chọn camera, camera MOV video-only độc lập, màn hình/audio MP4 riêng, timestamp native và manifest schema 1 local.
-- Overlay hình chữ nhật ở bốn góc, kích thước 15–40%, mirror; ghép MP4 sau Stop, giữ audio, có tiến độ/hủy và Source Tracks. Hai nguồn giữ nguyên khi ghép lỗi/hủy.
-- 22 tests đạt, gồm native export/pixel/audio/corner/mirror/source integrity/cancellation/path validation; app launch smoke và DMG đã xác minh.
+- make build/run/test/release; app ad-hoc signed và DMG local được verify/mount test.
+- Full Screen/Window/Selection, nguồn native, mic/system audio, countdown, Stop, validate trước save/play/reveal.
+- Screen + camera MOV độc lập, manifest local; MP4 overlay sau Stop, tiến độ/hủy, Sources để giữ video gốc.
+- Webcam live native trong bubble nổi không lấy focus, mặc định Circle ở góc dưới phải. Shape Circle/Rounded/Rectangle, size/mirror/corner thật trong cả preview và export.
+- Dashboard native hai cột, source/audio/webcam/output/storage rõ ràng, footer trạng thái/quyền mic/Start/Stop cố định.
+- GPU Core Image compositor không gửi buffer qua actor hoặc đọc pixel CPU cho preview/export. Kiểm thử pixel shapes/mirror/corners/audio, cancellation, source integrity, duration video tĩnh; app-level native UI tests sáng/tối và geometry bubble.
 
-## Cần nghiệm thu và chưa có
-- Camera thật/permission/LED/disconnect/lip-sync và ghi dài hạn/performance chưa được đo; xem docs/MANUAL_ACCEPTANCE.md.
-- Camera sync cần macOS 15.2+ cho native startPTS. Screen-only vẫn deployment target macOS 15; minimum-OS runtime chưa có máy để xác minh.
-- Overlay được tạo sau Stop, chưa live webcam preview/floating camera bubble/circle mask hoặc editor chỉnh camera sau quay.
-- Chưa controlled bitrate/hardware telemetry/pause, độc lập toàn bộ audio tracks, cursor effects, auto zoom, full editor/library/segmented recovery/subtitles. Chưa hoàn tất M0–M6.
-- Camera slice được owner ưu tiên triển khai sớm; không tự coi các gate trước đã đạt.
-- Chữ ký ad-hoc không phải Developer ID/notarization. Chưa clean-Mac/public-distribution acceptance.
+## Cần owner nghiệm thu
+Camera hình thật/LED/disconnect/drag/teardown/clock drift và recording 1/10/30 phút chưa được coi là pass chỉ từ tests. Xem docs/MANUAL_ACCEPTANCE.md. Drag chỉ đổi vị trí preview; export dùng position snapshot lúc Start, chưa keyframe chỉnh vị trí trong lúc quay.
+
+Webcam native timestamp sync cần macOS 15.2+; screen-only target macOS 15, minimum-OS runtime chưa có máy để xác minh. Chưa full editor/auto zoom/annotations/segmented recovery/global hotkey/controlled bitrate/pause/offline subtitles; chưa hoàn tất M0–M6. Các slice ưu tiên mới không thay thế gate trước.
+
+Chữ ký ad-hoc không phải Developer ID/notarization. Chưa public-distribution/clean-Mac acceptance. CPU/RAM/2h endurance/hardware encoding chưa được xác minh bằng test video tổng hợp.

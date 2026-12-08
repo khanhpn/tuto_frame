@@ -49,3 +49,7 @@ The current build has a real ScreenCaptureKit direct recorder, awaiting owner de
 ## Screen + webcam preview
 
 Enable **Record screen + webcam**, grant Camera permission, explicitly choose a camera and select the face corner/size/mirror. Start records a video-only camera MOV and screen/audio MP4 independently. Stop finalizes both, then renders the overlay MP4 with native export progress/cancel. **Source Tracks** reveals the preserved originals inside the local `.tutoframe` session. Camera is off on each app launch. This slice requires macOS 15.2+ for native camera start timestamps; screen-only remains macOS 15+. The current preview renders the overlay after Stop and does not provide a live camera preview or full editor. Actual camera/LED/lip-sync validation remains pending owner; see IMPLEMENTATION_STATUS.md for the latest scope (camera updates supersede older preview notes).
+
+## Live webcam and compact dashboard
+
+The latest preview adds a native floating live camera bubble while recording, Circle/Rounded/Rectangle masking in preview and export, and a two-column recording dashboard. Start the camera with **Record with webcam**, select a camera, then press Start Recording. Camera is off at app launch. Drag moves only the live preview; the output uses the selected Position/Size/Shape snapshot. See the latest sections of IMPLEMENTATION_STATUS.md and RELEASE_NOTES.md; they supersede older notes saying live preview or masks were unavailable.
