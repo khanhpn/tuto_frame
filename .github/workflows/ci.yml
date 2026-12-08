@@ -14,6 +14,7 @@ jobs:
     env:
       # Use the SDK 26 annotations; this runner otherwise defaults to Xcode 16.4.
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      SWIFT_BACKTRACE: enable=yes,interactive=no
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +29,20 @@ jobs:
           bash -n scripts/*.sh
           ./scripts/test-delivery.sh
           ./scripts/test-publication.sh
+          ./scripts/test-test-driver.sh
       - name: Test, build, sign and verify installer
         run: make release
+      - name: Collect native test crash diagnostics
+        if: failure()
+        run: ./scripts/collect-test-diagnostics.sh
+      - name: Upload test diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-diagnostics-pr-${{ github.run_number }}
+          path: dist/test-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: TutoFrame-arm64-pr-${{ github.run_number }}

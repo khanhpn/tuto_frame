@@ -16,6 +16,7 @@ jobs:
     env:
       # Keep the ARM64 host while selecting its preinstalled SDK 26 toolchain.
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      SWIFT_BACKTRACE: enable=yes,interactive=no
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -41,8 +42,20 @@ jobs:
           bash -n scripts/*.sh
           ./scripts/test-delivery.sh
           ./scripts/test-publication.sh
+          ./scripts/test-test-driver.sh
       - name: Test, package, sign and validate app and DMG
         run: make release
+      - name: Collect native test crash diagnostics
+        if: failure()
+        run: ./scripts/collect-test-diagnostics.sh
+      - name: Upload test diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-diagnostics-${{ github.run_number }}
+          path: dist/test-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Generate versioned website from the verified installer
         env:
           SOURCE_COMMIT: ${{ github.sha }}

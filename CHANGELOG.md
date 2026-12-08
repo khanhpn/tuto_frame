@@ -77,3 +77,10 @@
 
 - Kept macos-15 ARM64 while selecting its preinstalled Xcode 26.3 command-line developer directory for native PR and release jobs. The image's default Xcode 16.4 / SDK 15.5 caused strict-concurrency import errors.
 - Added an explicit missing-toolchain failure without installation and a Swift 6 SDK isolation probe to preflight. Production concurrency checks are not weakened and no SDK classes gain unchecked Sendable conformance.
+
+### Diagnose native CI test crashes — 2026-12-09
+
+- Confirmed the hosted build compiles successfully but its test process exits with SIGBUS (signal 10); this is not a failed test assertion or the earlier SDK error.
+- Run all three current test targets in separate serial processes, keeping every test assertion. Preserve native/tee failure codes and stop release on any failed target.
+- Enable noninteractive Swift backtraces on CI and upload target logs plus only this run's TutoFramePackageTests crash reports on failure. Remove stale diagnostic copies before a new run; original OS reports remain untouched.
+- Added CLI-stub regression checks for target coverage, failure propagation, logging and stale reports. The exact hosted SIGBUS cause remains pending a native crash report; local success is not claimed as a remote fix.
