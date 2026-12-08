@@ -72,3 +72,8 @@
 ### Try macOS 15 hosted runners — 2026-12-08
 
 - Switched native PR validation and release packaging jobs from `macos-26` to the standard ARM64 `macos-15` runner after repeated provisioning queues. Ubuntu release/Pages jobs, permissions and publication gates are unchanged. Runner availability and the hosted macOS 15 execution remain unverified until a new run starts.
+
+### Pin the hosted Apple toolchain — 2026-12-08
+
+- Kept macos-15 ARM64 while selecting its preinstalled Xcode 26.3 command-line developer directory for native PR and release jobs. The image's default Xcode 16.4 / SDK 15.5 caused strict-concurrency import errors.
+- Added an explicit missing-toolchain failure without installation and a Swift 6 SDK isolation probe to preflight. Production concurrency checks are not weakened and no SDK classes gain unchecked Sendable conformance.

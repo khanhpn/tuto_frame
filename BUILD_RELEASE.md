@@ -68,3 +68,5 @@ swift build --build-system native \
 ```
 
 This proves compilation with that SDK, not runtime behavior on its corresponding OS or the exact compiler provided by a hosted runner. A rerun of an old GitHub commit still uses the old source; publish an authorized new commit containing the fix to test it remotely.
+
+Hosted macos-15 CI uses the command-line tools in the runner's already installed Xcode 26.3 via a job-scoped DEVELOPER_DIR; its default Xcode16.4/SDK15.5 lacks the import/isolation compatibility expected by this source. No Xcode installation or xcodebuild is added. Local builds continue using the owner's existing Apple CLT. Preflight now tests actual Swift6 actor/SDK boundaries rather than merely importing frameworks; do not use blanket Sendable extensions or preconcurrency imports to hide an unsupported CI toolchain.

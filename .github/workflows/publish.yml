@@ -13,6 +13,9 @@ jobs:
   package:
     if: github.repository == 'khanhpn/tuto_frame' && github.ref == 'refs/heads/main'
     runs-on: macos-15
+    env:
+      # Keep the ARM64 host while selecting its preinstalled SDK 26 toolchain.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -30,7 +33,9 @@ jobs:
           echo "TUTOFRAME_VERSION=$version" >> "$GITHUB_ENV"
           echo "TUTOFRAME_BUILD=$RUN_NUMBER" >> "$GITHUB_ENV"
       - name: Inspect preinstalled Apple environment
-        run: make setup
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo 'Required preinstalled Apple toolchain is missing; nothing will be installed.' >&2; exit 1; }
+          make setup
       - name: Check delivery logic
         run: |
           bash -n scripts/*.sh

@@ -16,7 +16,19 @@ import ScreenCaptureKit
 import AVFoundation
 import VideoToolbox
 import Metal
-print("Native framework imports verified")
+import CoreImage
+// Match the application's actual isolation boundaries instead of requiring every SDK object to be Sendable.
+actor SDKIsolationProbe {
+    func videoTrackCount(at url: URL) async throws -> Int {
+        try await AVURLAsset(url: url).loadTracks(withMediaType: .video).count
+    }
+    func displayCount() async throws -> Int {
+        try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true).displays.count
+    }
+}
+func requireSendable<T: Sendable>(_ type: T.Type) {}
+requireSendable(CIContext.self)
+print("Native framework imports and Swift 6 SDK isolation compatibility verified")
 SWIFT
-xcrun swiftc -target arm64-apple-macosx15.0 "$stage/probe.swift" -o "$stage/probe"
+xcrun swiftc -swift-version 6 -target arm64-apple-macosx15.0 "$stage/probe.swift" -o "$stage/probe"
 "$stage/probe"

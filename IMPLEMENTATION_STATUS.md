@@ -234,3 +234,12 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Owner đồng ý thử macos-15 sau ảnh billing cho thấy compute/storage hiển thị chưa cạn. Đổi jobs.native trong ci.yml và jobs.package trong publish.yml từ macos-26 sang macos-15 ARM64. Đồng bộ docs/DELIVERY.md.
 - Parse YAML bằng Ruby có sẵn và assertions runner mapping: PASS cả hai workflows; xác nhận release/pages vẫn ubuntu-latest. git diff --check PASS. Không đổi code app và không chạy lại suite app cho thay đổi YAML hai dòng.
 - Không khẳng định macos-15 sẽ hết queue hoặc CI đã pass; runtime/compiler của hosted image cần run mới xác minh. Run đã queued giữ workflow từ commit cũ; cần push bản thay đổi rồi xem Requested labels: macos-15. Chưa commit/push hoặc hủy run từ lượt này.
+
+## Runner macos-15: chọn đúng toolchain — 2026-12-08
+
+- Đọc log owner: đã nhận runner; make release fail khi compile với /Applications/Xcode_16.4.app + SDK15.5. Các lỗi chính: actor async trả AVAssetTrack/SCShareableContent non-Sendable và CIContext thiếu Sendable annotation. Đây là lỗi compatibility toolchain/SDK, không phải queue/quota trong run này.
+- Đối chiếu inventory chính thức actions/runner-images: macos-15 ARM64 default Xcode16.4 nhưng có sẵn Xcode26.3 (SDK26.2). Ghim DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer cho cả native PR và package release. Có guard directory tồn tại. Không cài Xcode, không xcode-select global, không xcodebuild, không đổi compiler máy owner.
+- Preflight thêm probe actor loadTracks/SCShareableContent và yêu cầu CIContext Sendable trong Swift6. Probe đầu yêu cầu cả AVAssetTrack/SCShareableContent conform Sendable quá chặt, đã fail trên SDK27 thực; sửa thành kiểm tra đúng lời gọi/isolation app dùng. Không gán conformance không có hoặc thêm @unchecked Sendable/@preconcurrency production.
+- make setup local PASS (Swift6.4.2/SDK27.2); make test **37 tests PASS 2.036s**. YAML assertions cả hai workflows PASS: runner macos-15, job-scoped toolchain26.3, missing-directory guard. bash syntax/git diff --check PASS. Kiểm tra thêm probe trên SDK26.5 có sẵn, kết quả được ghi sau completion.
+- Exact hosted Xcode26.3/SDK26.2 compile/test/package còn pending run mới sau push; không coi test trên Swift6.4/SDK26.5 là bằng chứng exact CI compiler pass. Chưa commit/push trong lượt này. Source capture/lifecycle không đổi.
+- Probe Swift6 với SDK26.5: compile và chạy exit0, “Native framework imports and Swift 6 SDK isolation compatibility verified”. Không capture, không đọc media của owner. Đã hoàn tất kiểm tra local; hosted run mới vẫn pending.

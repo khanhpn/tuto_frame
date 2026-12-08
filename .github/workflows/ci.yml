@@ -11,13 +11,18 @@ concurrency:
 jobs:
   native:
     runs-on: macos-15
+    env:
+      # Use the SDK 26 annotations; this runner otherwise defaults to Xcode 16.4.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Inspect preinstalled Apple environment
-        run: make setup
+        run: |
+          test -d "$DEVELOPER_DIR" || { echo 'Required preinstalled Apple toolchain is missing; nothing will be installed.' >&2; exit 1; }
+          make setup
       - name: Validate scripts and delivery metadata
         run: |
           bash -n scripts/*.sh

@@ -65,3 +65,9 @@ When the release app is running, `./scripts/release.sh debug` independently exer
 ### Visual site acceptance
 
 After generating the site, run `./scripts/test-site.sh dist/site` on macOS to exercise the local WebKit layout and interactions. It checks landing/guide pages at 1440, 1024, 768, 600, 390 and 320 pixels in English/Vietnamese, screenshot aspect ratio, local links/assets, mobile menu focus/Escape, appearance switching and FAQ state. Review PNGs in `$TMPDIR/tutoframe-pages-review`. These DOM/native-render checks do not replace screen-reader or real-device touch acceptance. No additional runtime is installed.
+
+### Hosted toolchain selection
+
+The macos-15 image defaults to Xcode 16.4, despite also containing newer toolchains. Both native jobs explicitly set `DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer`, using the already installed toolchain. Nothing is downloaded or installed; no xcodebuild or IDE is invoked, and the local CLT selection is unchanged. The workflow fails clearly if that directory is unavailable. Its preflight prints Swift/SDK versions and compiles representative Swift 6 actor calls to AVFoundation/ScreenCaptureKit plus CIContext's Sendable requirement.
+
+Official inventory: <https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md>. Verify that inventory when updating the pin. Hosted execution on the exact selected compiler/SDK still requires a real workflow run; local SDK compatibility tests do not certify another compiler.
