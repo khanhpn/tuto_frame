@@ -219,3 +219,12 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Run 48070993135 (publish #1, commit db1a2d3): API cho biết package created 13:31:02Z, completed/cancelled 13:46:02Z; runner_name rỗng, steps=[]; release/pages skipped. Chưa có evidence build/test code chạy hoặc fail trên CI.
 - GitHub Docs hiện liệt kê macos-26 là runner arm64 hợp lệ; GitHub Status summary tại lúc kiểm tra báo Actions operational, không có active incident. Không đủ bằng chứng kết luận nguyên nhân nội bộ provisioning/capacity hay nhãn sai.
 - Đã thử rerun failed jobs qua connector: GitHub trả 403 Resource not accessible by integration. Không có run mới được tạo qua thao tác này; owner cần Actions → run → Re-run failed jobs. Đây là quyền Actions của integration, không phải bằng chứng lỗi billing/quyền code của owner. Không sửa nhãn runner hoặc tuyên bố CI pass.
+
+## Sửa lỗi SDK macos-26 trên GitHub Actions — 2026-12-08
+
+- Lần chạy mới đã nhận runner và compile thật; lỗi ở DirectRecorder.swift:137 là thuộc tính mixesAudioWithMicrophone không được SDK runner khai báo. `#available(macOS27)` chỉ guard runtime, không ngăn Swift type-check tên thuộc tính dưới SDK26.
+- Đã kiểm tra header SCRecordingOutput.h trong SDK27.2: thuộc tính introduced27, mặc định YES; header SDK26.5 không có thuộc tính. Tài liệu Apple xác nhận default true. Loại phép gán thừa; fresh config vẫn dùng mặc định native mixing. Không dùng compiler-version phỏng đoán hoặc runtime setter/KVC trong production.
+- Tái hiện thật bằng swiftc + SDK26.5 có sẵn: exit1 với đúng lỗi “has no member mixesAudioWithMicrophone”. Không cài Xcode/SDK/compiler mới hoặc đổi xcode-select.
+- `make test` sau sửa: **37 tests pass 1.856s**, gồm regression runtime default mixing trên OS27. Test dùng lookup getter chỉ trong tests để compile với SDK cũ; OS trước27 đánh dấu disabled, không giả là đã test getter không tồn tại.
+- Build toàn app với SDK26.5 vào scratch /tmp đang được xác minh; remote Actions với source mới chưa chạy. Không thay bundle app đang mở, không tự capture hoặc đổi permission. Các gate audio thật/performance/SDK26 runtime vẫn pending.
+- Xác minh cuối SDK26.5: full `swift build --build-system native --sdk …/MacOSX26.5.sdk --scratch-path /tmp/tutoframe-sdk26-compatibility --arch arm64 --product TutoFrame` **exit0, 42.52s**; Core/Media/App đều compile và link thành công. Đây là kết quả SDK26 thật, không chỉ một snippet probe. Còn warning upstream native build engine deprecated; không có compile error. `git diff --check` PASS. Chưa push; GitHub run của commit cũ không tự nhận sửa local.

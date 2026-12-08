@@ -134,7 +134,7 @@ public actor DirectRecorder: RecordingBackend {
             outputConfiguration.outputURL = temporary
             outputConfiguration.videoCodecType = codec
             outputConfiguration.outputFileType = .mp4
-            if #available(macOS 27.0, *) { outputConfiguration.mixesAudioWithMicrophone = true }
+            // Preserve Apple's default audio mixing. The explicit switch exists only in SDK 27+.
             let delegate = RecordingDelegate { [weak self] event in Task { await self?.receive(event, id: id) } }
             self.delegate = delegate
             let stream = SCStream(filter: filter, configuration: configuration, delegate: delegate)

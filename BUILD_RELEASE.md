@@ -53,3 +53,18 @@ Stage into unique temp directory on same volume as dist. Check plist with plutil
 Release also emits `dist/SHA256SUMS` and `dist/TutoFrame-delivery.plist`. The latter records the app version/build read from the verified readonly DMG mount and the exact DMG SHA-256. Website generation must match this manifest and the packaged app; it cannot relabel old installer bytes.
 
 The explicit owner request for push-triggered GitHub releases authorizes designing automated public **development previews**, superseding the original local-only distribution scope for the workflow. It does not certify clean-Mac trust, notarization, performance or milestone acceptance. Deployment to the shared repository still requires owner-authorized push. See docs/DELIVERY.md for immutable publication, opt-in app update checks and Pages setup.
+
+### SDK compatibility validation
+
+`#available` guards runtime OS availability; the SDK must still declare every referenced Swift API. Avoid redundant assignments to defaults added only in newer SDKs. `SCRecordingOutputConfiguration` retains native audio mixing by default; do not explicitly reference the macOS 27-only switch just to set its default true value. Apple documents that default at <https://developer.apple.com/documentation/screencapturekit/screcordingoutputconfiguration/mixesaudiowithmicrophone>.
+
+When an older SDK is already installed, validate compilation without changing the selected toolchain or installing anything:
+
+```sh
+swift build --build-system native \
+  --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
+  --scratch-path /tmp/tutoframe-sdk26-compatibility \
+  --arch arm64 --product TutoFrame
+```
+
+This proves compilation with that SDK, not runtime behavior on its corresponding OS or the exact compiler provided by a hosted runner. A rerun of an old GitHub commit still uses the old source; publish an authorized new commit containing the fix to test it remotely.

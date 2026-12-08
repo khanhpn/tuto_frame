@@ -63,3 +63,8 @@
 - Restyled the guide with a sticky contents sidebar and working topic anchors; added language, offline Help and update usage instructions.
 - Added responsive mobile navigation with keyboard focus/Escape handling, local appearance switching, SVG brand mark, reduced-motion support and no external fonts or runtime dependencies.
 - Added native WebKit acceptance checks across two pages, six viewport widths and both languages. Found/fixed stretched feature imagery and mobile keyboard focus with regression checks; download metadata pipeline remains intact.
+
+### Fix GitHub runner SDK compatibility — 2026-12-08
+
+- Removed a redundant assignment to the macOS 27-only `SCRecordingOutputConfiguration.mixesAudioWithMicrophone` property. Apple defaults it to true, so a fresh configuration retains native mixing while compiling against SDK 26.
+- Added a runtime-guarded native default-value regression that does not statically reference the newer SDK property. No compiler-version guesses, KVC production workaround or additional toolchain is required.
