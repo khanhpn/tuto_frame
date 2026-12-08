@@ -20,6 +20,9 @@ plutil -insert sha256 -string "$digest" "$stage/TutoFrame-delivery.plist"
 /usr/bin/grep -Eq 'v0.2.123/TutoFrame-arm64.dmg' "$stage/site/version.json"
 /usr/bin/grep -Eq 'development-preview' "$stage/site/version.json"
 test -f "$stage/site/assets/dashboard-light.png"
+# The visible size must be substituted from this installer, not a hardcoded benchmark.
+/usr/bin/grep -q '0.0 MB compressed DMG' "$stage/site/index.html"
+[[ $(plutil -extract bytes raw -o - "$stage/site/version.json") == $(wc -c < "$stage/TutoFrame-arm64.dmg" | tr -d ' ') ]]
 if ./scripts/site.sh "$stage/mismatch" 0.2.124 123 abcdef "$stage/TutoFrame-arm64.dmg" 2>/dev/null; then
     echo 'FAIL: website version mismatched the app' >&2; exit 1
 fi

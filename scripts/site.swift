@@ -58,7 +58,8 @@ do {
     try fm.copyItem(at: root.appendingPathComponent("site"), to: stage)
     defer { if fm.fileExists(atPath: stage.path) { try? fm.removeItem(at: stage) } }
     try fm.copyItem(at: root.appendingPathComponent("docs/assets"), to: stage.appendingPathComponent("assets"))
-    let substitutions = ["VERSION": version, "BUILD": build, "COMMIT": String(commit.prefix(12)), "RELEASE_URL": release, "DOWNLOAD_URL": metadata.downloadURL, "SHA256": metadata.sha256]
+    let downloadSize = String(format: "%.1f MB", locale: Locale(identifier: "en_US_POSIX"), Double(metadata.bytes) / 1_000_000)
+    let substitutions = ["DOWNLOAD_SIZE": downloadSize, "VERSION": version, "BUILD": build, "COMMIT": String(commit.prefix(12)), "RELEASE_URL": release, "DOWNLOAD_URL": metadata.downloadURL, "SHA256": metadata.sha256]
     for page in ["index.html", "guide.html"] {
         let url = stage.appendingPathComponent(page)
         var text = try String(contentsOf: url, encoding: .utf8)

@@ -12,6 +12,19 @@ Tác giả: **KhanhPham** · [English](README.md) · [Website](https://khanhpn.g
 
 > **Bản preview đang phát triển.** App ký ad-hoc, chưa notarize. Đồng bộ camera/âm thanh, quay dài, hiệu năng và cài đặt trên Mac sạch vẫn cần nghiệm thu thực tế. Các milestone M0–M6 chưa được coi là hoàn tất.
 
+## Quy trình quay gọn nhẹ trên Mac
+
+TutoFrame tập trung giảm thiết lập: giao diện Mac native, không tài khoản, không tự upload, không kèm runtime trình duyệt và không package Swift bên ngoài. Queue màn hình có giới hạn; video ghi xuống đĩa thay vì giữ toàn bộ phiên quay trong RAM.
+
+| Công cụ | Nhu cầu nổi bật |
+|---|---|
+| **TutoFrame** | Tutorial màn hình + giọng nói + webcam, native và local; bản preview |
+| [OBS Studio](https://obsproject.com/) | Scene, mixer âm thanh, quay và livestream |
+| [Screen Studio](https://screen.studio/) | Demo Mac với auto zoom và biên tập |
+| [Loom](https://www.loom.com/screen-recorder) | Thông điệp màn hình/camera, chia sẻ link và phản hồi |
+
+“Gọn nhẹ” là hướng thiết kế, chưa phải lợi thế CPU/RAM đã đo. Chưa có benchmark đối chiếu; editor và auto zoom của TutoFrame vẫn trong kế hoạch. Xem [so sánh, nguồn chính thức và phương pháp đo](docs/COMPARISON.md), kiểm tra ngày 9/12/2026.
+
 ## Tính năng hiện có
 
 | Nhu cầu | Cách hoạt động |

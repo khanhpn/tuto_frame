@@ -109,3 +109,9 @@
 ## Kiểm tra link tải khi nâng version Pages — 2026-12-09
 - Xác nhận generator đã thay DOWNLOAD_URL cho mọi nút tải trên landing và guide theo version release mới, đồng bộ version.json.
 - Thêm regression tạo 0.2.123 rồi nâng cùng output lên 0.2.124, kiểm tra không còn link/version cũ; test delivery PASS. Pages mới deploy trước cleanup asset cũ.
+
+## So sánh công cụ và nhấn mạnh gọn nhẹ — 2026-12-09
+- Thêm phần lightweight và bảng so sánh TutoFrame/OBS Studio/Screen Studio/Loom trên Pages, có nguồn chính thức và ngày kiểm tra; đồng bộ README Anh–Việt và tài liệu COMPARISON.
+- Nhấn mạnh native, không runtime trình duyệt/package Swift ngoài, không tài khoản/upload và pipeline ghi đĩa có queue giới hạn. Không tuyên bố ít CPU/RAM hơn đối thủ khi chưa benchmark.
+- Hiển thị dung lượng DMG lấy động từ artifact từng release; bản local hiện tại 1.404.881 byte, hiển thị 1.4 MB. Phân biệt dung lượng tải với cài đặt/RAM.
+- Kiểm tra WebKit desktop/mobile, sửa bảng mobile xếp dọc vẫn giữ semantics và ngôn ngữ. Test delivery/version/dung lượng động PASS; không thay ứng dụng native.

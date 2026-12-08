@@ -17,6 +17,19 @@ TutoFrame helps you record coding walkthroughs, software demonstrations and tuto
 
 > **Development preview.** Automated builds are ad-hoc signed, **not notarized**. Real camera/audio synchronization, long recordings, performance targets and clean-Mac installation still require acceptance testing. This repository contains a working app and a longer specification; the specification is not a claim that M0–M6 are complete.
 
+## A lighter workflow for local tutorials
+
+TutoFrame focuses on a small setup: native Mac controls, no account, no automatic upload and no bundled browser runtime. It has no external Swift package dependencies. The screen queue is bounded and recordings go to disk instead of being held entirely in RAM.
+
+| Tool | Selected focus |
+|---|---|
+| **TutoFrame** | Native, local screen + voice + webcam tutorials; development preview |
+| [OBS Studio](https://obsproject.com/) | Multiple scenes, audio mixing, recording and livestreaming |
+| [Screen Studio](https://screen.studio/) | Mac demos with automatic zoom and editing |
+| [Loom](https://www.loom.com/screen-recorder) | Screen/camera messages, instant sharing links and feedback |
+
+“Lightweight” is the design direction, not a measured CPU/RAM advantage. No matched performance benchmark has been run. TutoFrame’s editor and auto zoom remain planned. Read the [comparison, official sources and measurement method](docs/COMPARISON.md), checked 9 December 2026.
+
 ## Record your screen and your face
 
 | Capability | Current behavior |

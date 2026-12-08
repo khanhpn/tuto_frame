@@ -43,6 +43,12 @@ import WebKit
           const assert = (condition, message) => { if (!condition) throw Error(message); };
           assert(document.querySelectorAll('h1').length === 1, 'One primary heading required');
           assert(!document.body.textContent.includes('{{'), 'Unresolved version placeholder');
+          const comparison = document.querySelector('.comparison-table');
+          if (comparison) {
+            assert(comparison.caption && comparison.querySelectorAll('th[scope="col"]').length === 3, 'Comparison header associations missing');
+            assert(comparison.querySelectorAll('tbody th[scope="row"]').length === 4, 'Comparison row labels missing');
+            assert(comparison.querySelectorAll('tbody td').length === 8, 'Comparison cells missing');
+          }
           assert(document.querySelector('a[href*="/releases/download/v"]').href.endsWith('/TutoFrame-arm64.dmg'), 'Installer link missing');
           document.querySelectorAll('[data-en], [data-vi]').forEach(element => assert(element.dataset.en && element.dataset.vi, 'Incomplete bilingual copy'));
           document.querySelectorAll('a[href]').forEach(link => {
@@ -132,7 +138,7 @@ import WebKit
                 let height = width == 390 ? 844 : 900
                 window.setContentSize(CGSize(width: width, height: height)); web.frame.size = CGSize(width: width, height: height)
                 try await evaluate("applyLanguage('\(width == 390 ? "vi" : "en")')")
-                for identifier in ["features", "workspace", "language", "privacy", "steps", "faq", "download"] {
+                for identifier in ["lightweight", "compare", "features", "workspace", "language", "privacy", "steps", "faq", "download"] {
                     try await evaluate("document.getElementById('\(identifier)').scrollIntoView({behavior:'instant'})")
                     try await Task.sleep(for: .milliseconds(100))
                     try await snapshot(width == 1440 ? identifier : "\(identifier)-mobile")
