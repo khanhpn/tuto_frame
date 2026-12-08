@@ -5,6 +5,9 @@ import TutoFrameCore
 import TutoFrameMedia
 
 @MainActor final class AppModel: ObservableObject {
+    let localization: AppLocalization
+    let updates = UpdateController()
+    private var checkedUpdatesThisLaunch = false
     @Published var settings: RecordingSettings
     @Published var screenAllowed = CGPreflightScreenCaptureAccess()
     @Published var microphoneStatus = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -48,7 +51,8 @@ import TutoFrameMedia
     private var stopRequested = false
     private var activeSessionToken: UUID?
     let codecs = DirectRecorder.capabilities.codecs
-    init() {
+    init(localization: AppLocalization = AppLocalization()) {
+        self.localization = localization
         let recorder = ScreenCameraRecorder(); self.recorder = recorder
         coordinator = RecordingCoordinator(backend: recorder)
         var loadWarning: String?
@@ -95,6 +99,10 @@ import TutoFrameMedia
         refreshPermissions()
         if screenAllowed, !busy, !loading, sources.isEmpty || !wasAllowed { await refreshSources() }
         else if webcamEnabled, !busy, cameraStatus == .authorized { cameras = await catalog.cameras() }
+        if localization.automaticUpdates, !checkedUpdatesThisLaunch, !busy {
+            checkedUpdatesThisLaunch = true
+            await updates.check(busy: busy)
+        }
     }
     func refreshPermissions() {
         screenAllowed = CGPreflightScreenCaptureAccess()
@@ -143,7 +151,7 @@ import TutoFrameMedia
     func chooseDestination() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false; panel.canChooseDirectories = true; panel.canCreateDirectories = true
-        panel.prompt = "Choose Recording Folder"
+        panel.prompt = localization.text("Choose Recording Folder")
         if panel.runModal() == .OK, let url = panel.url { destination = url; UserDefaults.standard.set(url.path, forKey: "recordingDirectory") }
     }
     func refreshSources() async {
@@ -166,7 +174,7 @@ import TutoFrameMedia
         selectingRegion = true
         defer { selectingRegion = false }
         do {
-            let selected = try await regionSelector.select(displayID: id)
+            let selected = try await regionSelector.select(displayID: id, prompt: localization.text("Drag a region · Return to confirm · Esc to cancel"))
             guard captureMode == .selection, selectedSource == .display(id), !busy else {
                 message = "The capture source changed. Select a region again for the current display."
                 return
@@ -333,7 +341,7 @@ import TutoFrameMedia
                 let liveSource = await recorder.previewSource()
                 guard !Task.isCancelled, activeSessionToken == token, busy else { return }
                 if let liveSource {
-                    do { liveCameraVisible = try cameraPreview.show(liveSource, settings: settings, displayID: displayID) }
+                    do { liveCameraVisible = try cameraPreview.show(liveSource, settings: settings, displayID: displayID, language: localization) }
                     catch {
                         liveCameraVisible = false
                         message = "Live camera preview could not be displayed: \(error.localizedDescription)"

@@ -3,7 +3,7 @@ import TutoFrameCore
 
 @MainActor final class RegionSelector {
     private var panel: SelectionPanel?
-    func select(displayID: UInt32) async throws -> CaptureRegion? {
+    func select(displayID: UInt32, prompt: String = "Drag a region · Return to confirm · Esc to cancel") async throws -> CaptureRegion? {
         guard let screen = NSScreen.screens.first(where: { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == displayID }) else { throw RecordingError.invalid("The selected display is unavailable.") }
         return try await withCheckedThrowingContinuation { continuation in
             let panel = SelectionPanel(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -11,6 +11,7 @@ import TutoFrameCore
             panel.level = .screenSaver; panel.hasShadow = false
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             let view = SelectionView(frame: NSRect(origin: .zero, size: screen.frame.size))
+            view.prompt = prompt
             view.complete = { [weak self] rect in
                 self?.panel?.orderOut(nil); self?.panel = nil
                 guard let rect else { continuation.resume(returning: nil); return }
@@ -29,6 +30,7 @@ private final class SelectionPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 @MainActor private final class SelectionView: NSView {
+    var prompt = "Drag a region · Return to confirm · Esc to cancel"
     var complete: ((CGRect?) -> Void)?
     private var origin: CGPoint?
     private var selection: CGRect?
@@ -60,7 +62,7 @@ private final class SelectionPanel: NSPanel {
             NSColor.systemTeal.setStroke(); let path = NSBezierPath(rect: selection); path.lineWidth = 2; path.stroke()
         }
         let size = selection.map { " · \(Int($0.width)) × \(Int($0.height)) pt" } ?? ""
-        let message = "Drag a region · Return to confirm · Esc to cancel" + size
+        let message = prompt + size
         (message as NSString).draw(at: NSPoint(x: 30, y: bounds.height - 60), withAttributes: [.font: NSFont.systemFont(ofSize: 20, weight: .semibold), .foregroundColor: NSColor.white])
     }
 }

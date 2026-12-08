@@ -7,7 +7,7 @@ let package = Package(
     targets: [
         .target(name: "TutoFrameCore"),
         .target(name: "TutoFrameMedia", dependencies: ["TutoFrameCore"]),
-        .executableTarget(name: "TutoFrameApp", dependencies: ["TutoFrameCore", "TutoFrameMedia"]),
+        .executableTarget(name: "TutoFrameApp", dependencies: ["TutoFrameCore", "TutoFrameMedia"], resources: [.copy("Resources")]),
         .testTarget(name: "TutoFrameCoreTests", dependencies: ["TutoFrameCore"]),
         .testTarget(name: "TutoFrameMediaTests", dependencies: ["TutoFrameMedia"]),
         .testTarget(name: "TutoFrameAppTests", dependencies: ["TutoFrameApp", "TutoFrameCore", "TutoFrameMedia"])

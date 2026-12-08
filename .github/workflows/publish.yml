@@ -1,0 +1,127 @@
+name: Release and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+# Queue publications; never cancel a job between release publication and Pages deployment.
+concurrency:
+  group: tutoframe-publication
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.repository == 'khanhpn/tuto_frame' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set one version for app, release and website
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          version=$(./scripts/ci-version.sh "$RUN_NUMBER")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "TUTOFRAME_VERSION=$version" >> "$GITHUB_ENV"
+          echo "TUTOFRAME_BUILD=$RUN_NUMBER" >> "$GITHUB_ENV"
+      - name: Inspect preinstalled Apple environment
+        run: make setup
+      - name: Check delivery logic
+        run: |
+          bash -n scripts/*.sh
+          ./scripts/test-delivery.sh
+          ./scripts/test-publication.sh
+      - name: Test, package, sign and validate app and DMG
+        run: make release
+      - name: Generate versioned website from the verified installer
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: ./scripts/site.sh dist/site "$TUTOFRAME_VERSION" "$TUTOFRAME_BUILD" "$SOURCE_COMMIT" dist/TutoFrame-arm64.dmg
+      - name: Prepare truthful development-preview release notes
+        run: |
+          cp RELEASE_NOTES.md dist/release-notes.md
+          cat >> dist/release-notes.md <<EOF_NOTES
+
+          ## Automated build
+          Version: $TUTOFRAME_VERSION · build $TUTOFRAME_BUILD
+          Commit: $GITHUB_SHA
+          Signature: ad-hoc. Not Developer ID signed or notarized.
+          Hardware recording, clean-Mac installation and performance acceptance remain pending.
+          Verify the installer with: shasum -a 256 -c SHA256SUMS
+          EOF_NOTES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-payload
+          path: |
+            dist/TutoFrame-arm64.dmg
+            dist/SHA256SUMS
+            dist/release-notes.md
+            dist/site
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-payload
+          path: dist
+      - name: Publish immutable tag and preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.package.outputs.version }}
+          RELEASE_COMMIT: ${{ github.sha }}
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/publish-release.sh
+  pages:
+    needs: [package, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prevent an older retry from rolling Pages back
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          publish=$(./scripts/should-deploy.sh "$RELEASE_VERSION")
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.current.outputs.publish == 'true'
+        with:
+          name: release-payload
+          path: dist
+      - uses: actions/configure-pages@v5
+        if: steps.current.outputs.publish == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.current.outputs.publish == 'true'
+        with:
+          path: dist/site
+      - name: Deploy version matching the published installer
+        id: deployment
+        uses: actions/deploy-pages@v4
+        if: steps.current.outputs.publish == 'true'

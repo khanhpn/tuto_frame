@@ -63,3 +63,32 @@ private struct SnapshotError: Error {}
     #expect(native.frame.width == 240 && native.frame.height == 240)
     source.detach()
 }
+
+@MainActor @Test func vietnameseDashboardHelpAndSettingsRenderOffline() async throws {
+    _ = NSApplication.shared
+    let suite = "TutoFrameUISnapshot-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let language = AppLocalization(defaults: defaults); language.language = .vietnamese
+    let model = AppModel(localization: language)
+    model.settings.microphone = false
+    let views: [(AnyView, CGSize, String)] = [
+        (AnyView(RecordingView(model: model)), CGSize(width: 1080, height: 820), "dashboard-vi"),
+        (AnyView(HelpView(language: language)), CGSize(width: 760, height: 700), "help-vi"),
+        (AnyView(PreferencesView(model: model, language: language, updates: model.updates)), CGSize(width: 580, height: 470), "settings-vi")
+    ]
+    for (view, size, name) in views {
+        let host = NSHostingView(rootView: view)
+        host.frame = CGRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = host; window.appearance = NSAppearance(named: .aqua)
+        window.orderFrontRegardless()
+        host.layoutSubtreeIfNeeded(); try await Task.sleep(for: .milliseconds(200))
+        let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let data = try #require(bitmap.representation(using: .png, properties: [:]))
+        try data.write(to: URL(fileURLWithPath: "/tmp/tutoframe-\(name).png"))
+        #expect(bitmap.pixelsWide > 0)
+        window.orderOut(nil); window.contentView = nil
+    }
+}

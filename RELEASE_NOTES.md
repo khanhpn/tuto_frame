@@ -1,4 +1,4 @@
-# TutoFrame 0.1.0 — preview phát triển
+# TutoFrame — preview phát triển
 
 Tác giả: KhanhPham. Native Swift/SwiftUI/AppKit, arm64, không dependency ngoài hay cloud recording. Cập nhật 2026-12-08.
 
@@ -16,3 +16,7 @@ Camera hình thật/LED/disconnect/drag/teardown/clock drift và recording 1/10/
 Webcam native timestamp sync cần macOS 15.2+; screen-only target macOS 15, minimum-OS runtime chưa có máy để xác minh. Chưa full editor/auto zoom/annotations/segmented recovery/global hotkey/controlled bitrate/pause/offline subtitles; chưa hoàn tất M0–M6. Các slice ưu tiên mới không thay thế gate trước.
 
 Chữ ký ad-hoc không phải Developer ID/notarization. Chưa public-distribution/clean-Mac acceptance. CPU/RAM/2h endurance/hardware encoding chưa được xác minh bằng test video tổng hợp.
+
+## 0.2 preview additions
+
+English/Tiếng Việt UI selection, native Settings and offline Help; optional/manual GitHub update metadata checks with explicit official-release opening. Installer replacement remains manual after Quit. Illustrated README, CONTRIBUTING, bilingual user guide, a static Pages site and automatic main-branch preview release workflows are included. Public CI previews remain ad-hoc signed and not notarized; hardware/media/performance acceptance above remains pending.

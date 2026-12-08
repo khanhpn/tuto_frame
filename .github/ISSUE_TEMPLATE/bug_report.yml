@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a reproducible, non-sensitive problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach private recordings, credentials or unredacted screen content. Report sensitive security issues privately.
+  - type: input
+    id: version
+    attributes:
+      label: TutoFrame version and build
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: macOS version and Mac model
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include capture mode, codec, audio and webcam settings as relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted error and validation
+      description: List actual tests and results; distinguish pending checks.

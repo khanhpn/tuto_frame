@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Record your selected microphone only when you enable it for a tutorial.";
+"NSCameraUsageDescription" = "Record webcam video only when you enable it for a tutorial.";

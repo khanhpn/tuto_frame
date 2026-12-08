@@ -17,6 +17,21 @@ app="$stage/TutoFrame.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$stage/AppIcon.iconset"
 ditto "$bin/TutoFrame" "$app/Contents/MacOS/TutoFrame"
 cp "$root/Resources/Info.plist" "$app/Contents/Info.plist"
+version=${TUTOFRAME_VERSION:-$(cat "$root/VERSION")}
+build=${TUTOFRAME_BUILD:-1}
+[[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Invalid application version' >&2; exit 2; }
+[[ "$build" =~ ^[1-9][0-9]{0,8}$ ]] || { echo 'Invalid application build number' >&2; exit 2; }
+plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$build" "$app/Contents/Info.plist"
+# SwiftPM resource bundles must travel with the signed application, not remain in .build.
+for resource in "$bin"/*.bundle; do
+    [[ -d "$resource" ]] || continue
+    ditto "$resource" "$app/Contents/Resources/$(basename "$resource")"
+done
+for localized in "$root/Resources/"*.lproj; do
+    [[ -d "$localized" ]] || continue
+    ditto "$localized" "$app/Contents/Resources/$(basename "$localized")"
+done
 xcrun swift "$root/scripts/icon.swift" "$stage/icon.png"
 for size in 16 32 128 256 512; do
     sips -z "$size" "$size" "$stage/icon.png" --out "$stage/AppIcon.iconset/icon_${size}x${size}.png" > /dev/null

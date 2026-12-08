@@ -38,3 +38,13 @@ Gửi kết quả thực tế: OS, nguồn, codec, âm thanh bật/tắt, thời
 - Thử màn hình phụ/Retina/window/selection. Display/Selection đặt preview trên display đã chọn; window mode dùng màn hình chính của app, có thể drag preview.
 - UI mới: hai cột, footer Setup required/permission/Start/Stop luôn thấy; đổi sáng/tối và kích thước cửa sổ tối thiểu. Quay keyboard shortcut Cmd+Shift+R là shortcut trong app, không phải global hotkey.
 - Native UI snapshot tests dùng fixture metadata và một preview layer chưa nối input/không start session; đó không phải bằng chứng camera phần cứng. Chỉ owner tests ở trên xác nhận live/LED/drag/teardown.
+
+## Language, offline Help and updates (0.2 preview)
+
+1. After Stop and Quit, install the new verified app. Open Settings (Cmd+,), switch English ↔ Tiếng Việt and confirm dashboard/footer/menus update. Relaunch and verify the choice persists. Native permission panels follow system language.
+2. Disconnect networking and open Help → TutoFrame User Guide. Read/scroll the bilingual offline guide. Check source/permission/webcam/storage/update instructions without a web connection.
+3. Confirm automatic update checks are OFF on a fresh preference domain. A manual Check for Updates should show an honest network error while offline, never an available installer.
+4. Reconnect; manually check the official repository. With no published installer, show that state. After the first workflow release exists, compare numeric app/release versions. Open Official Release only after clicking it. Confirm the URL is khanhpn/tuto_frame and verify SHA256SUMS before replacing the app.
+5. While recording, the update action must be disabled and no automatic check should begin. Stop/Quit before installing. No source media is moved/deleted by the update flow.
+
+Remote delivery acceptance: push an authorized reviewed main change; inspect native package, release and pages jobs; verify tag SHA, app version, metadata version/checksum and Pages link. Retry an old failed Pages run after a newer release and confirm it skips deployment. These remote/device checks remain pending until actual execution.

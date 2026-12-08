@@ -6,8 +6,11 @@ import TutoFrameMedia
 @MainActor final class CameraPreviewController {
     private var panel: NSPanel?
     private var hostedSource: CameraPreviewSource?
-    func show(_ source: CameraPreviewSource, settings: WebcamSettings, displayID: UInt32?) throws -> Bool {
-        if hostedSource === source { return true }
+    func show(_ source: CameraPreviewSource, settings: WebcamSettings, displayID: UInt32?, language: AppLocalization? = nil) throws -> Bool {
+        if hostedSource === source {
+            (panel?.contentView as? CameraBubbleView)?.localize(language)
+            return true
+        }
         hide()
         let screen = NSScreen.screens.first(where: { ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == displayID }) ?? NSScreen.main ?? NSScreen.screens.first
         guard let screen else { return false }
@@ -17,7 +20,7 @@ import TutoFrameMedia
             let badgeHeight = 24.0
             let frame = CGRect(x: area.minX + rect.x, y: max(area.minY, area.maxY - rect.y - rect.height - badgeHeight), width: rect.width, height: rect.height + badgeHeight)
             let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            panel.title = "TutoFrame Live Camera"
+            panel.title = language?.text("TutoFrame Live Camera") ?? "TutoFrame Live Camera"
             panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
             panel.level = .floating; panel.hidesOnDeactivate = false
             panel.isMovableByWindowBackground = true; panel.isReleasedWhenClosed = false
@@ -25,6 +28,7 @@ import TutoFrameMedia
             // The recording filter excludes TutoFrame; this is an additional legacy window hint.
             panel.sharingType = .none
             let content = CameraBubbleView(frame: CGRect(origin: .zero, size: frame.size), source: source, shape: settings.effectiveShape)
+            content.localize(language)
             panel.contentView = content
             content.needsLayout = true; content.layoutSubtreeIfNeeded()
             self.panel = panel; hostedSource = source
@@ -63,6 +67,12 @@ import TutoFrameMedia
         needsLayout = true
     }
     required init?(coder: NSCoder) { nil }
+    func localize(_ language: AppLocalization?) {
+        let caption = language?.text("● LIVE CAMERA") ?? "● LIVE CAMERA"
+        if badge.string as? String != caption { badge.string = caption }
+        toolTip = language?.text("Live camera preview. Drag to move this preview; the exported video uses the selected face position.") ?? toolTip
+        setAccessibilityLabel(language?.text("Live webcam preview. Drag to move preview.") ?? "Live webcam preview. Drag to move preview.")
+    }
     override var mouseDownCanMoveWindow: Bool { true }
     override func layout() {
         super.layout()
@@ -74,7 +84,7 @@ import TutoFrameMedia
         case .rectangle: imageHost.cornerRadius = 0
         }
         source.layout(in: imageHost.bounds)
-        badge.frame = CGRect(x: (bounds.width - 116) / 2, y: 2, width: 116, height: 18)
+        badge.frame = CGRect(x: 0, y: 2, width: bounds.width, height: 18)
         CATransaction.commit()
     }
 }

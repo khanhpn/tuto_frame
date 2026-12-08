@@ -45,3 +45,11 @@ Stage into unique temp directory on same volume as dist. Check plist with plutil
 - Validate DMG mount/install on actual Mac; verify runtime on macOS 15 separately (pending if unavailable).
 - No source recordings in artifacts; dist/.build ignored by Git. Artifact size measured, not promised.
 - On first app launch, native capture permission and a real short recording are manual integration gates in M1. No build success equals capture success.
+
+## 9. Versioned preview delivery (owner-requested)
+
+`VERSION` is the local version source. `TUTOFRAME_VERSION` and `TUTOFRAME_BUILD` optionally override the staged plist after strict validation; tracked source is not edited by CI. Version and build are applied before codesign. SwiftPM language/help resources and OS-localized permission strings are packaged inside Contents/Resources and checked by the real executable's `--verify-resources` diagnostic, which rejects .build fallbacks.
+
+Release also emits `dist/SHA256SUMS` and `dist/TutoFrame-delivery.plist`. The latter records the app version/build read from the verified readonly DMG mount and the exact DMG SHA-256. Website generation must match this manifest and the packaged app; it cannot relabel old installer bytes.
+
+The explicit owner request for push-triggered GitHub releases authorizes designing automated public **development previews**, superseding the original local-only distribution scope for the workflow. It does not certify clean-Mac trust, notarization, performance or milestone acceptance. Deployment to the shared repository still requires owner-authorized push. See docs/DELIVERY.md for immutable publication, opt-in app update checks and Pages setup.

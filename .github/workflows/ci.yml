@@ -1,0 +1,35 @@
+name: Validate pull requests
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect preinstalled Apple environment
+        run: make setup
+      - name: Validate scripts and delivery metadata
+        run: |
+          bash -n scripts/*.sh
+          ./scripts/test-delivery.sh
+          ./scripts/test-publication.sh
+      - name: Test, build, sign and verify installer
+        run: make release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TutoFrame-arm64-pr-${{ github.run_number }}
+          path: |
+            dist/TutoFrame-arm64.dmg
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

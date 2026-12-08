@@ -1,55 +1,134 @@
-# TutoFrame — Swift Native Implementation Kit v3.0
-Author: KhanhPham | 2026-12-07
+<div align="center">
 
-**Record. Teach. Inspire.** Professional, lightweight native screen recording and tutorial editing for macOS. This kit supersedes all Khanh Studio and Rust/Docker specifications. Do not merge conflicting old instructions.
+# ◉ TutoFrame
 
-## Start in 3 steps
-1. Extract the ZIP into the root of `~/Projects/tutoframe` (or the existing tutoframe repo). Review existing AGENTS.md before replacing it; preserve user source and changes.
-2. Open the directory in Codex. Paste the entire CODEX_START.md. Approve only necessary local actions, especially recording permission prompts.
-3. Once Codex implements the build pipeline, run `make build` and then `make run`. For the installer use `make release`.
+**Record. Teach. Inspire.**
 
-## Required developer experience
+Native screen and webcam recording for macOS · Created by **KhanhPham**
+
+[Website](https://khanhpn.github.io/tuto_frame/) · [Downloads](https://github.com/khanhpn/tuto_frame/releases) · [User guide](docs/USER_GUIDE.md) · [Contributing](CONTRIBUTING.md)
+
+[![Release pipeline](https://github.com/khanhpn/tuto_frame/actions/workflows/publish.yml/badge.svg)](https://github.com/khanhpn/tuto_frame/actions/workflows/publish.yml)
+[![Pull request checks](https://github.com/khanhpn/tuto_frame/actions/workflows/ci.yml/badge.svg)](https://github.com/khanhpn/tuto_frame/actions/workflows/ci.yml)
+
+</div>
+
+![TutoFrame native recording dashboard in dark mode](docs/assets/dashboard-dark.png)
+
+*Actual native SwiftUI interface rendered with test-only device metadata. No user footage or simulated camera stream is included.*
+
+TutoFrame helps you record coding walkthroughs, software demonstrations and tutorials with your screen, voice and face. It uses SwiftUI, AppKit, ScreenCaptureKit, AVFoundation and Core Image/Metal, keeps recording local and requires no account.
+
+> **Development preview.** Automated builds are ad-hoc signed, **not notarized**. Real camera/audio synchronization, long recordings, performance targets and clean-Mac installation still require acceptance testing. This repository contains a working app and a longer specification; the specification is not a claim that M0–M6 are complete.
+
+## What you can use today
+
+| Capability | Current behavior |
+|---|---|
+| Screen recording | Explicitly choose a full display, one window or a selected region |
+| Native output | H.264 / HEVC MP4 according to native capabilities; fit within 1920×1080, 24/30/60 fps |
+| Audio | Optional microphone with device selection and optional system audio; independent studio audio editing remains planned |
+| Webcam | Record screen and camera separately; floating live preview, circle/rounded/rectangle shapes, corner, size and mirror |
+| Final video | Compose the webcam overlay after Stop, with progress/cancellation; preserve original source tracks |
+| Recording controls | Countdown, visible status, Stop in app/menu bar, setup/permission guidance |
+| Storage | Choose a local folder; validate finalized media before offering Play/Reveal; never overwrite originals |
+| Build | One-command app bundle and verified DMG using installed Apple tools |
+
+Dragging the floating camera moves the **preview only**. The exported overlay uses the Position selected before recording. Webcam is off when the app launches and starts only after explicit Start Recording.
+
+Hardware acceleration and low CPU/RAM are engineering goals, not measured guarantees. The direct capture path uses native automatic quality; it does not yet expose controlled bitrate or a reliable file-size estimate.
+
+## Install or build
+
+Download an Apple Silicon installer from [Releases](https://github.com/khanhpn/tuto_frame/releases). Open the DMG and drag TutoFrame to Applications. Stop recording and quit the app before replacing an older version. Verify the download with the release's `SHA256SUMS`:
+
 ```sh
-make build   # compile + bundle + local sign + validate -> dist/TutoFrame.app
-make run     # launch the built app, build if missing
-make test    # deterministic SwiftPM tests
-make release # test + build + DMG -> dist/TutoFrame-arm64.dmg
+shasum -a 256 -c SHA256SUMS
 ```
-No setup install step. No Xcode IDE, xcodeproj, Docker, Rust, Homebrew, Python, Node, FFmpeg or additional runtime required for core. Use existing Swift and Apple system tools. `make` is a convenience; scripts/build.sh and scripts/release.sh are direct fallbacks if make is unavailable.
 
-## Environment supplied by owner
-Swift 6.4.2, swift-driver 1.168.6, arm64-apple-macosx27.2.0 target, macOS SDK 27.2. Actual macOS version and tool availability must be checked locally; the target triple does not establish the running OS version. Minimum supported deployment target macOS 15.0, arm64. Verify availability guards and test the minimum OS separately.
+A downloaded ad-hoc preview may be restricted by macOS. No Developer ID/notarization is claimed. Use a local source build if needed; do not disable Gatekeeper or reset privacy permissions.
 
-## Read order
-AGENTS.md → PRD.md → BUILD_RELEASE.md → ARCHITECTURE.md → UI_UX.md → ROADMAP.md → TASKS.md → TEST_PLAN.md → SECURITY.md → REFERENCES.md. EDITOR_SPEC.md and PERFORMANCE.md add detail. CODEX_START.md is the master implementation prompt.
+### Developer requirements
 
-This ZIP contains specifications, not a compiled app or implementation source. Codex must produce and validate the product on the Mac. No promise of measured performance or minimum-OS compatibility until tested. UI English initially with Vietnamese localization. License and trademark clearance pending owner decision.
-
-## Implementation build workflow
+- Apple Silicon ARM64 Mac; macOS 15+ for screen recording, macOS 15.2+ for the current webcam timestamp path.
+- Existing Apple Swift 6 compiler and macOS SDK from Command Line Tools.
+- Current verified development environment: Swift 6.4.2 and macOS SDK 27.2. Minimum-OS runtime testing is pending.
+- No full Xcode IDE, Rust, Docker, Homebrew packages, FFmpeg, extra runtime or third-party Swift package required.
 
 ```sh
-make setup   # read-only environment and native SDK import checks
-make build   # release arm64 app, staged and ad-hoc signed
-make run     # open dist/TutoFrame.app; build only if absent
-make test    # Swift Testing using frameworks already in Apple CLT
-make release # tests + signed app + verified/mounted local DMG
-make dev     # separate debug app in dist/dev
+git clone https://github.com/khanhpn/tuto_frame.git
+cd tuto_frame
+make setup    # read-only tool and SDK checks, no installation
+make build    # dist/TutoFrame.app — complete, signed, validated bundle
+make run      # launch the app
+make test     # native automated tests
+make release  # dist/TutoFrame-arm64.dmg + SHA256SUMS
 ```
 
-No additional tool installation is needed. CLT 6.4.2 currently requires the existing SwiftPM native engine and explicit paths to its bundled Testing framework/plugin; the scripts handle this. The engine emits an upstream deprecation warning. The app has no Testing dependency at runtime.
+`make dev` builds a separate debug app in `dist/dev`. If make is unavailable, use `./scripts/build.sh` and `./scripts/release.sh`. The build refuses to replace a running target app and preserves the previous verified artifact when staging fails. See [BUILD_RELEASE.md](BUILD_RELEASE.md) for the full contract.
 
-The local ad-hoc signature is not Developer ID signing or notarization. See IMPLEMENTATION_STATUS.md for actual feature status and pending acceptance. No capture begins at launch. Do not treat successful packaging as evidence of successful recording.
+## Record your first tutorial
 
-Build refuses to replace the app while its executable is running. Quit normally, then rebuild. Build stages on the destination volume and preserves the previous verified app if staging/validation fails. `TUTOFRAME_TEST_PACKAGING_FAILURE=1 make build` exercises failure preservation. `make clean` removes only named generated artifacts, not recordings.
+1. Open TutoFrame and allow Screen Recording. In **System Settings → Privacy & Security → Screen & System Audio Recording**, enable TutoFrame; reopen if macOS asks.
+2. Choose **Full Screen**, **Window** or **Selection**, refresh sources if needed and explicitly choose a display/window. Selection also needs a region.
+3. Enable only the audio inputs you need. Microphone permission is separate from Screen Recording; the footer explains missing setup.
+4. For your face, enable **Record with webcam**, allow Camera, select a device and choose shape/position/size/mirror.
+5. Choose a save folder and press **Start Recording**. Stop when finished; wait for finalization and webcam composition, then use Play or Reveal.
 
-## Current preview: direct recording
+Read the [English / Tiếng Việt user guide](docs/USER_GUIDE.md) for permissions, storage, troubleshooting and safe updates.
 
-The current build has a real ScreenCaptureKit direct recorder, awaiting owner device acceptance. Allow Screen Recording, refresh sources, explicitly select a display/window, optionally select a region and audio, then Start/Stop. Play and Reveal appear after native completion and media validation. See [manual acceptance](docs/MANUAL_ACCEPTANCE.md) and [implementation status](IMPLEMENTATION_STATUS.md). M2–M6 are not implemented yet; the required M1 recording gate must pass first.
+## Language, Help and updates
 
-## Screen + webcam preview
+Open **TutoFrame → Settings…** (Cmd+,) to select **English** or **Tiếng Việt**; the app updates its interface immediately and remembers your choice. Native macOS permission dialogs follow your system language. Open **Help → TutoFrame User Guide** for the bundled offline guide.
 
-Enable **Record screen + webcam**, grant Camera permission, explicitly choose a camera and select the face corner/size/mirror. Start records a video-only camera MOV and screen/audio MP4 independently. Stop finalizes both, then renders the overlay MP4 with native export progress/cancel. **Source Tracks** reveals the preserved originals inside the local `.tutoframe` session. Camera is off on each app launch. This slice requires macOS 15.2+ for native camera start timestamps; screen-only remains macOS 15+. The current preview renders the overlay after Stop and does not provide a live camera preview or full editor. Actual camera/LED/lip-sync validation remains pending owner; see IMPLEMENTATION_STATUS.md for the latest scope (camera updates supersede older preview notes).
+**TutoFrame → Check for Updates…** checks the official GitHub releases, including numeric preview versions. Automatic checks are optional and off by default. The app opens a validated official release page; download and verify the installer there, then quit before replacing the app. No automatic installer execution or footage upload occurs.
 
-## Live webcam and compact dashboard
+![Native Vietnamese language and update settings](docs/assets/settings-vietnamese.png)
 
-The latest preview adds a native floating live camera bubble while recording, Circle/Rounded/Rectangle masking in preview and export, and a two-column recording dashboard. Start the camera with **Record with webcam**, select a camera, then press Start Recording. Camera is off at app launch. Drag moves only the live preview; the output uses the selected Position/Size/Shape snapshot. See the latest sections of IMPLEMENTATION_STATUS.md and RELEASE_NOTES.md; they supersede older notes saying live preview or masks were unavailable.
+*Native Settings render, automatic update checks disabled.*
+
+<details><summary>Light appearance</summary>
+
+![TutoFrame native dashboard in light mode](docs/assets/dashboard-light.png)
+
+*Native UI test render with fixture metadata, not a recording of a user's desktop.*
+
+</details>
+
+## Privacy and media ownership
+
+Recording works offline. No login, analytics, cloud processing or automatic footage upload. The app does not start capture on launch. Disabled camera/microphone inputs must remain inactive. Source recordings stay local and may contain sensitive content even when a composed output has a different crop.
+
+Screen-only saves MP4. Webcam sessions save a `.tutoframe` folder containing independent screen and camera media, a manifest and the composed export. Keep originals until you review the final result. Do not commit private recordings or credentials. Read [SECURITY.md](SECURITY.md).
+
+## Automated delivery
+
+```mermaid
+flowchart LR
+    A[Push to main] --> B[Native tests + app + DMG]
+    B --> C[Validate signature and installer]
+    C --> D[Version + immutable tag + preview release]
+    D --> E[Matching GitHub Pages deployment]
+```
+
+PRs run validation without release permissions. Main-branch builds derive `major.minor` from `VERSION` and use the workflow run number as the patch: for example, `0.2.37`. App version, release tag `v0.2.37`, download links and website metadata agree. No bot version commits and no tag-trigger loop. Published assets are immutable; failed uploads remain drafts.
+
+See [delivery setup and recovery](docs/DELIVERY.md). GitHub-hosted CI uses the runner's existing Apple toolchain; it installs no toolchain. The website uses local CSS/JavaScript only, no package manager, remote font or analytics.
+
+## Roadmap and validation
+
+The non-destructive timeline editor, smart auto zoom, cursor effects, annotations, controlled bitrate/hardware telemetry, pause/resume, independent studio audio mixer, crash recovery and offline subtitles remain future work. They are not available buttons or certified features in this preview.
+
+- [Implementation status and actual evidence](IMPLEMENTATION_STATUS.md)
+- [Manual device acceptance](docs/MANUAL_ACCEPTANCE.md)
+- [Tasks and milestone gates](TASKS.md)
+- [Performance targets and measurement protocol](PERFORMANCE.md)
+- [Architecture and concurrency](ARCHITECTURE.md) · [Concurrency boundaries](docs/CONCURRENCY.md)
+
+## Contribute
+
+Bug reports, reproducible tests, accessibility improvements and native performance work are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Source and comments are English. License selection remains pending; public availability alone is not a general reuse license.
+
+---
+
+**Tiếng Việt:** TutoFrame là ứng dụng quay màn hình và webcam native macOS của KhanhPham. Chọn nguồn quay, mic và camera, bấm Start rồi Stop; video được lưu trên máy. Đây là bản preview đang phát triển, chưa hoàn tất editor/auto zoom và các gate nghiệm thu phần cứng. Xem [hướng dẫn sử dụng song ngữ](docs/USER_GUIDE.md) và [trạng thái thực hiện](IMPLEMENTATION_STATUS.md).

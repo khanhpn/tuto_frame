@@ -41,3 +41,14 @@
 - Thêm app-level Swift Testing target, regression footer quyền mic và native NSHostingView render sáng/tối. Tổng 30 tests đạt trước đóng gói.
 - Live camera/LED/drag/teardown vẫn cần owner test phần cứng; không tự mở camera trong tests/smoke.
 - Đóng gói cuối: 31 tests pass, signed app + DMG verify/mount pass; kiểm thử host preview có frame/mask trước frame đầu và native launch pass. Camera thật vẫn chờ owner xác nhận.
+
+## 0.2.0 — Language, Help and delivery foundation (2026-12-08)
+
+- Added persistent English/Vietnamese UI selection, translated recording setup/status controls, native camera/region guidance, and localized permission purpose strings.
+- Added native Settings, offline bilingual Help and explicit GitHub release checks. Automatic checks are opt-in and start only while idle; update UI opens the validated official release page for manual installer replacement.
+- Replaced the specification-kit README with illustrated product/developer documentation; added CONTRIBUTING, bilingual usage guide, issue/PR templates and delivery operations.
+- Added a dependency-free responsive bilingual Pages site with real native dashboard fixture screenshots and version/checksum metadata.
+- Added read-only PR validation and main-branch native package → immutable tag/draft-to-preview release → matching Pages deployment workflows. Versions derive from VERSION and workflow run number; no recursive version commits.
+- Bound website metadata to the version/build and SHA-256 recorded after validating the mounted DMG. Added retry/tag/immutable-asset and stale Pages rollback guards.
+- Added SwiftPM resource bundling and packaged/relocated resource diagnostics. No additional toolchain or application runtime installed.
+- Hardware recording and distribution acceptance remain pending; CI previews are ad-hoc signed, not notarized. Remote workflow execution is not claimed until it actually runs.

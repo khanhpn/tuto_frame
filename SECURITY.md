@@ -14,3 +14,7 @@ Unique temporary files, safe finalize, no overwrite, atomic manifest, explicit d
 
 ## Distribution decision
 Local development first with local ad-hoc signing using macOS codesign. Decide App Sandbox and Mac App Store feasibility after capture/shortcut capability tests; direct distribution may require Developer ID and Apple notarization. No assumed paid membership. Do not disable hardened runtime/security globally. Document entitlements, dependencies/licenses and reproducible build. Keep signing certificates out of source control. Do not claim notarization without actual verified result.
+
+## Owner-requested update checks (0.2 preview)
+
+The owner has explicitly requested update support, superseding the initial-release exclusion above for this feature. Recording remains offline by default. A manual update check, or an optional automatic check enabled in Settings, requests only public release metadata from GitHub. Automatic checks are off by default and begin only when capture is idle. No recording, project, screen content, local file path or credential is uploaded. The app validates the official repository/tag/installer URLs and opens the release page only after user action. It does not install code or replace a running app automatically. Public release infrastructure and GitHub Pages are distinct from local recording; previews remain ad-hoc signed and not notarized.

@@ -164,3 +164,35 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Bundle 2416 KiB trên disk; executable 1,968,688 bytes; DMG **1,301,754 bytes**.
 - SHA-256 DMG: `a03c97e4d42de3d2dcbaef0de4cc1f32290f72bdf7c05bba635ddb63e708ddef`.
 - Native UI ảnh render sáng/tối đã được xem để kiểm tra bố cục; test dùng metadata fixture, không dùng camera giả trong app. Live frame/LED/drag trên thiết bị thật vẫn cần owner.
+
+## English/Việt, Help và GitHub delivery — 2026-12-08
+
+### Thay đổi
+- AppLocalization.swift + Resources/Vietnamese.json/Guide-en.md/Guide-vi.md: chọn ngôn ngữ persist, đổi ngay UI; canonical settings/status vẫn giữ English để không đổi schema/lifecycle. Tên thiết bị/path/lỗi framework gốc được giữ nguyên khi không có bản dịch.
+- SupportViews.swift/TutoFrameApp.swift: Settings, Help offline native, About/version, menu kiểm tra cập nhật. UpdateController.swift + Core/Updates.swift: version so sánh số, chỉ chấp nhận URL GitHub đúng repository/tag/installer. Chỉ lấy metadata; không upload video. Auto-check mặc định tắt; updater hướng dẫn tải từ official release và thay app thủ công sau Quit, không tự cài đè bundle.
+- build/verify scripts: inject version/build vào staged plist trước sign, copy SwiftPM bundle và InfoPlist.strings, diagnostic --verify-resources kiểm tra không fallback .build. release tạo SHA256SUMS và manifest version/build/hash từ app đã mount trong DMG.
+- README có screenshot native fixture sáng/tối, CONTRIBUTING, USER_GUIDE, DELIVERY, issue/PR templates. Không dùng screenshot nội dung desktop/video riêng tư.
+- site/: website responsive song ngữ, không dependency build/analytics/font từ ngoài; version.json ràng buộc installer. .github/workflows/: PR read-only; main push test/build/sign/DMG → tag/release preview immutable → Pages. Có chặn retry cũ rollback website.
+
+### Bằng chứng hiện tại
+- Swift tests mới được chạy RED trước các type AppVersion/AppLocalization tồn tại, sau triển khai **36 tests pass** (lần xác minh gần nhất 2.495s). Gồm version numerical ordering, reject URL lạ/draft, ngôn ngữ persist/unknown content, mặc định auto-update OFF và không gọi service khi busy.
+- scripts/test-delivery.sh PASS: metadata, malformed version, app version mismatch, DMG checksum thay đổi, missing installer và bảo vệ source directory. Fixture text chỉ dùng kiểm thử generator, không giả là DMG build thật.
+- scripts/test-publication.sh PASS với gh stub chỉ trong test: asset public immutable, tag khác SHA bị chặn, draft repair, retry version cũ không rollback Pages. Không gọi mutation GitHub thật trong tests này.
+- bash -n, git diff --check và parse YAML bằng Ruby có sẵn PASS; không cài runtime.
+- WebKit native render site local: 1200px và 390px, switch en→vi PASS, không overflow ngang; đã xem ảnh render desktop/mobile. Native dashboard/Settings/Help tiếng Việt đã render và xem; bản Help render đầu offscreen không lên nội dung, sửa background/visibility của test rồi xác minh ảnh thực.
+- Debug app riêng dist/dev build/sign/verify PASS trước vòng diagnostic cuối. `make release` chạy tests PASS rồi bị guard exit73 vì owner đang chạy dist/TutoFrame.app; app/DMG release cũ được giữ nguyên. Đã yêu cầu owner Stop/Cmd+Q, tiếp tục kiểm tra độc lập.
+
+### Pending và quyết định
+- GitHub connector xác nhận repo public khanhpn/tuto_frame, default main, có quyền admin; GET releases trả [] (chưa có release). Chưa push/commit/phát hành public. Cần owner cho phép push concrete diff sau xác minh; AGENTS.md yêu cầu không push khi chưa có permission.
+- Cần bật Settings → Pages → Source: GitHub Actions nếu chưa bật. Connector hiện có không hỗ trợ mutation Pages settings. Remote Actions/Pages deployment, update available end-to-end và notarization chưa được coi là pass.
+- SECURITY.md ban đầu không network auto-update; yêu cầu owner mới cho phép cập nhật. Giữ offline mặc định, auto-check opt-in, chỉ metadata và manual installer replacement. Không thay đổi recording consent.
+- Các gate M0–M6/phần cứng/editor/performance phía trước vẫn pending như đã ghi; không đánh dấu milestone hoàn tất vì thêm docs/workflow.
+
+### Xác minh artifact riêng và review pipeline
+- Review độc lập tìm hai P2: retry Pages cũ có thể rollback; metadata có thể gắn nhầm DMG. Đã sửa bằng guard highest numeric published version và manifest đọc version/build từ app trong DMG mount, gắn SHA-256 chính DMG. Regression tests PASS; public assets không bị thay.
+- `./scripts/release.sh debug` exit0: **36 tests pass**, app arm64 minos15.0/sdk27.2 ký valid, diagnostic resource packaged PASS; DMG checksum VALID/mount readonly/verify app + Applications symlink/detach PASS. Artifact riêng `dist/dev/TutoFrame-arm64.dmg`; không thay app đang chạy tại dist/TutoFrame.app.
+- Site mới `dist/dev/site` sinh từ chính DMG 0.2.0/build1 với hash kiểm tra khớp. Bản site cũ dist/site dùng 0.1.0 chỉ để render bố cục trước đó, không coi là site 0.2 đã phát hành.
+
+- Bản debug DMG cuối sau đồng bộ nội dung Help cũng đã qua cùng pipeline 36 tests + mount/resource diagnostic. Relocated app copy tại đường dẫn có khoảng trắng chạy --verify-resources PASS và codesign verify PASS, không dùng fallback .build. Không chạy capture hoặc tự cấp quyền.
+- Chưa thay dist/TutoFrame.app và DMG release vì câu hỏi Stop/Quit vẫn pending. Đã gửi yêu cầu riêng cho phép commit/push main để kích hoạt phát hành công khai; chưa coi im lặng là đồng ý. Website live/remote jobs vẫn pending.
+- Artifact debug mới nhất: version0.2.0 build1, DMG **1,777,984 bytes**, SHA-256 `0d941c3c651b1a058aeb1e34d7dab8182ae11df66f84ffa863532917f1c128e6`; checksum PASS. Lần suite trong pipeline cuối: **36 tests pass 3.000s**. Metadata/site cuối sinh từ đúng artifact này. Đây là debug artifact, không báo nhầm là release chính đã cập nhật.
