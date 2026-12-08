@@ -1,6 +1,6 @@
 # Trạng thái triển khai TutoFrame
 
-Cập nhật: 2026-12-08. Tác giả: KhanhPham. **Chưa hoàn tất A–Z; M1 đang chờ nghiệm thu native từ owner.**
+Cập nhật: 2026-12-09. Tác giả: KhanhPham. **Chưa hoàn tất A–Z; M1 đang chờ nghiệm thu native từ owner.**
 
 ## Môi trường và tài liệu
 Đã đọc toàn bộ 14 Markdown ban đầu, gồm AGENTS.md/CODEX_START.md/BUILD_RELEASE.md/PERFORMANCE.md/EDITOR_SPEC.md. macOS 27.2.1 (26B131), arm64; Apple Swift 6.4.2, swift-driver 1.168.6; SDK 27.2; `/Library/Developer/CommandLineTools`. Có đầy đủ make/swift/codesign/hdiutil/plutil/ditto/file. Không cài thêm công cụ, không dependency ngoài. Thư mục ban đầu không có Git repository; không tạo branch/worktree/commit hay ghi đè user source.
@@ -253,3 +253,11 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Regression harness dùng CLI stubs chỉ kiểm thử process-driver: RED trước implementation (không isolate targets); GREEN sau sửa; review tìm P2 stale reports, test tái hiện FAIL rồi sửa cleanup có scope, harness PASS. Không coi stub output là native tests.
 - Native `SWIFT_BACKTRACE=enable=yes,interactive=no make test` local **exit0**: Core21 PASS0.003s + Media10 PASS1.907s + App6 PASS2.360s = đủ **37 tests**. Logs xác nhận App test start/pass tuần tự; parameter cases vẫn giữ assertions. YAML diagnostics assertions, bash syntax/git diff --check PASS.
 - Exact hosted SIGBUS root cause và kết quả run mới vẫn pending push/CI. Nếu còn crash, artifact test-diagnostics-<run_number> chứa target bị lỗi và crash report khi OS tạo. Chưa commit/push trong lượt này; không tuyên bố CI đã xanh chỉ từ local success.
+
+## Thiết kế Pages và README theo Gemini Frontend Design — 2026-12-09
+- Đổi `site/index.html`, `styles.css`, `guide.html`, `language.js`, `mark.svg`: hướng marine/cyan/silver; hero toàn chiều rộng, ảnh native, sơ đồ capture SVG gốc, nội dung về lưu trữ, hướng dẫn, FAQ và tải xuống. Header có bề mặt riêng khi cuộn; giữ reduced motion và focus bàn phím.
+- `README.md`, `README.vi.md`, `docs/assets/readme-cover.svg`: cover đồng bộ, ảnh app thật có chú thích metadata test, hướng dẫn build/quay, tính năng hiện có và roadmap phân biệt rõ. Không dùng badge pass hoặc số liệu hiệu năng chưa đo.
+- Generator `scripts/site.sh`: exit 0, tạo `dist/site` từ app/DMG đã xác minh, version 0.2.0 build 1; SHA-256 817cc74bc36e8277276dfbff9893c91dc1ce705f778bdd1cb2cc749627050d7c. Không rebuild/thay app đang dùng.
+- `scripts/test-site.sh http://127.0.0.1:8765 /tmp/tutoframe-gemini-review`: WebKit native qua 2 trang × 6 chiều rộng × 2 ngôn ngữ; menu/focus/Escape, ảnh light/dark, FAQ, anchor, asset HTTP, token/version, không tràn ngang và tương phản chữ AA. Viewport mobile thật 390×844, desktop 1440×900. Ảnh kiểm tra nằm trong thư mục trên; đã xem opening và các phần phía dưới, sửa header trong suốt khi cuộn.
+- `scripts/test-delivery.sh`: PASS kiểm tra metadata/version, asset thiếu và bảo vệ source. Link tài liệu và ảnh nội bộ hai README: PASS. Review độc lập không phát hiện P1/P2 trong phạm vi redesign.
+- Chỉ kiểm tra website/tài liệu cho thay đổi này. Test camera/audio, nghiệm thu phần cứng và crash CI remote trước đó không được coi là đã sửa nhờ thay đổi giao diện. Chưa push/deploy bản thiết kế mới lên GitHub.

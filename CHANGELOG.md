@@ -84,3 +84,9 @@
 - Run all three current test targets in separate serial processes, keeping every test assertion. Preserve native/tee failure codes and stop release on any failed target.
 - Enable noninteractive Swift backtraces on CI and upload target logs plus only this run's TutoFramePackageTests crash reports on failure. Remove stale diagnostic copies before a new run; original OS reports remain untouched.
 - Added CLI-stub regression checks for target coverage, failure propagation, logging and stale reports. The exact hosted SIGBUS cause remains pending a native crash report; local success is not claimed as a remote fix.
+
+## Pages và README: nhận diện mới — 2026-12-09
+- Thiết kế lại landing và trang hướng dẫn theo Gemini Frontend Design: nền mực xanh, accent cyan, bề mặt bạc, tiêu đề toàn chiều rộng, ảnh app native thật và các phần nội dung thoáng.
+- Đồng bộ logo SVG và cover README; thêm README tiếng Việt riêng, ảnh light/dark theo theme GitHub và đường dẫn tài liệu rõ ràng.
+- Giữ chức năng song ngữ, menu bàn phím/mobile, chuyển ảnh sáng/tối, FAQ, version và checksum release; không thêm analytics, font từ xa hay dependency.
+- Mở rộng WebKit acceptance cho HTTP localhost, viewport mobile 390×844, kiểm tra tương phản chữ AA và ba cỡ chữ phần nội dung. Không thay đổi ứng dụng hay tuyên bố hoàn tất milestone pending.

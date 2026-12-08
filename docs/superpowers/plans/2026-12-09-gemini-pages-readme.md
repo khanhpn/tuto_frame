@@ -5,7 +5,7 @@ Direction: marine ink, cyan accent, silver reading surfaces; centered full-width
 
 Constraints: existing static site/version/checksum pipeline; no remote font/runtime install/analytics; truthful fixture screenshots and pending acceptance; no capture or private user imagery. Preserve uncommitted CI diagnostic work. No public push without owner authorization.
 
-- [ ] Rebuild landing/guide layout and tokens; retain language, menu, appearance and FAQ behavior.
-- [ ] Create original repository-native SVG brand/README assets and rewrite English/Vietnamese READMEs.
-- [ ] Render over localhost HTTP at real desktop and 390×844 mobile, including below-fold sections. Audit contrast, three body sizes, collisions, motion and image ratios.
-- [ ] Validate version metadata and links; update status/changelog; review the final design and fixes.
+- [x] Rebuild landing/guide layout and tokens; retain language, menu, appearance and FAQ behavior.
+- [x] Create original repository-native SVG brand/README assets and rewrite English/Vietnamese READMEs.
+- [x] Render over localhost HTTP at real desktop and 390×844 mobile, including below-fold sections. Audit contrast, three body sizes, collisions, motion and image ratios.
+- [x] Validate version metadata and links; update status/changelog; review the final design and fixes.

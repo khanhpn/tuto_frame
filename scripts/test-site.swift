@@ -18,7 +18,11 @@ import WebKit
         window.contentView = web; web.navigationDelegate = self
     }
     func start() { window.orderFrontRegardless(); load() }
-    private func load() { web.loadFileURL(root.appendingPathComponent(page), allowingReadAccessTo: root) }
+    private func load() {
+        let url = root.appendingPathComponent(page)
+        if root.isFileURL { web.loadFileURL(url, allowingReadAccessTo: root) }
+        else { web.load(URLRequest(url: url)) }
+    }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error) }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -43,7 +47,7 @@ import WebKit
           document.querySelectorAll('[data-en], [data-vi]').forEach(element => assert(element.dataset.en && element.dataset.vi, 'Incomplete bilingual copy'));
           document.querySelectorAll('a[href]').forEach(link => {
             const target = new URL(link.href);
-            if (target.protocol === 'file:' && target.pathname === location.pathname && target.hash) assert(document.getElementById(decodeURIComponent(target.hash.slice(1))), 'Broken page anchor ' + target.hash);
+            if (target.origin === location.origin && target.pathname === location.pathname && target.hash) assert(document.getElementById(decodeURIComponent(target.hash.slice(1))), 'Broken page anchor ' + target.hash);
           });
           if (document.querySelector('[data-app-preview]')) {
             document.querySelector('[data-appearance="light"]').click();
@@ -59,13 +63,19 @@ import WebKit
         })();
         """#)
         // Check every local HTML, stylesheet, script, icon and image exists without fetching external links.
+        if !root.isFileURL {
+            _ = try await web.callAsyncJavaScript("""
+            return await Promise.all(Array.from(document.querySelectorAll('img[src],script[src],link[href],a[href]')).map(e => e.src || e.href).filter(u => u && new URL(u).origin === location.origin).map(async u => { const r = await fetch(u); if (!r.ok) throw Error('Missing HTTP asset: ' + u); })).then(() => true);
+            """, arguments: [:], in: nil, contentWorld: .page)
+        }
         let references = try await web.evaluateJavaScript(#"Array.from(document.querySelectorAll('[src],a[href],link[href]')).map(e => e.src || e.href).filter(u => u && u.startsWith('file:'))"#) as? [String] ?? []
         for reference in references {
             guard let url = URL(string: reference), FileManager.default.fileExists(atPath: url.path) else { throw CheckFailure(message: "Missing local reference: \(reference)") }
         }
         for width in [1440, 1024, 768, 600, 390, 320] {
-            window.setContentSize(CGSize(width: width, height: 1000))
-            web.frame = CGRect(x: 0, y: 0, width: width, height: 1000)
+            let height = width <= 600 ? 844 : 900
+            window.setContentSize(CGSize(width: width, height: height))
+            web.frame = CGRect(x: 0, y: 0, width: width, height: height)
             for language in ["en", "vi"] {
                 try await evaluate("applyLanguage('\(language)'); window.scrollTo(0,0)")
                 try await Task.sleep(for: .milliseconds(100))
@@ -84,6 +94,7 @@ import WebKit
                     if (document.activeElement !== document.querySelector('#navigation a')) throw Error('Keyboard focus skipped the opened menu');
                     document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
                     if (button.getAttribute('aria-expanded') !== 'false') throw Error('Mobile navigation cannot close');
+                    button.blur();
                   }
                 })();
                 """#)
@@ -92,13 +103,40 @@ import WebKit
                 }
             }
         }
+        try await evaluate(#"""
+        (() => {
+          const assert = (c,m) => { if (!c) throw Error(m); };
+          assert(!document.querySelector('.eyebrow,.kicker,.release-pill,.floating-note,.mini-tags'), 'Decorative marketing chrome found');
+          document.querySelectorAll('h2,h3,p,dd,summary,figcaption').forEach(e => {
+            assert([14,16,32].includes(parseFloat(getComputedStyle(e).fontSize)), 'Unexpected body type size');
+          });
+          const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+          const composite = (a,b) => { const t = a.length > 3 ? a[3] : 1; return [0,1,2].map(i => a[i]*t+b[i]*(1-t)); };
+          const background = e => {
+            if (!e) return [255,255,255];
+            const c = rgb(getComputedStyle(e).backgroundColor);
+            return composite(c,background(e.parentElement));
+          };
+          const luminance = a => a.map(c => { c /= 255; return c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4; }).reduce((s,c,i) => s+c*[.2126,.7152,.0722][i],0);
+          document.querySelectorAll('p,h1,h2,h3,dt,dd,summary,figcaption,a,button,strong,code,span').forEach(e => {
+            if (!e.getClientRects().length || !e.textContent.trim() || e.closest('svg')) return;
+            const style = getComputedStyle(e), fg = luminance(rgb(style.color)), bg = luminance(background(e));
+            const ratio = (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
+            const large = parseFloat(style.fontSize) >= 24 || (parseFloat(style.fontSize) >= 18.66 && parseInt(style.fontWeight) >= 700);
+            assert(ratio >= (large ? 3 : 4.5), 'Text contrast below AA: '+e.tagName+' '+e.textContent.slice(0,40)+' '+ratio);
+          });
+        })();
+        """#)
         if page == "index.html" {
-            window.setContentSize(CGSize(width: 1440, height: 1000)); web.frame.size = CGSize(width: 1440, height: 1000)
-            try await evaluate("applyLanguage('en')")
-            for identifier in ["features", "workspace", "faq"] {
-                try await evaluate("document.getElementById('\(identifier)').scrollIntoView({behavior:'instant'})")
-                try await Task.sleep(for: .milliseconds(100))
-                try await snapshot(identifier)
+            for width in [1440, 390] {
+                let height = width == 390 ? 844 : 900
+                window.setContentSize(CGSize(width: width, height: height)); web.frame.size = CGSize(width: width, height: height)
+                try await evaluate("applyLanguage('\(width == 390 ? "vi" : "en")')")
+                for identifier in ["features", "workspace", "language", "privacy", "steps", "faq", "download"] {
+                    try await evaluate("document.getElementById('\(identifier)').scrollIntoView({behavior:'instant'})")
+                    try await Task.sleep(for: .milliseconds(100))
+                    try await snapshot(width == 1440 ? identifier : "\(identifier)-mobile")
+                }
             }
         }
     }
@@ -113,7 +151,8 @@ private struct CheckFailure: Error { let message: String }
 @main struct SiteCheckMain {
     @MainActor static func main() throws {
         guard CommandLine.arguments.count == 3 else { throw CheckFailure(message: "Pass generated site and snapshot directories") }
-        let root = URL(fileURLWithPath: CommandLine.arguments[1]).standardizedFileURL
+        let argument = CommandLine.arguments[1]
+        let root = argument.hasPrefix("http://127.0.0.1:") ? URL(string: argument) ?? URL(fileURLWithPath: argument) : URL(fileURLWithPath: argument).standardizedFileURL
         let snapshots = URL(fileURLWithPath: CommandLine.arguments[2]).standardizedFileURL
         try FileManager.default.createDirectory(at: snapshots, withIntermediateDirectories: true)
         _ = NSApplication.shared; NSApp.setActivationPolicy(.accessory)

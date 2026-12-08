@@ -52,3 +52,8 @@ document.querySelectorAll('[data-appearance]').forEach(button => {
     updatePreviewDescription();
   });
 });
+
+const header = document.querySelector('.site-header');
+function updateHeaderSurface() { header?.classList.toggle('is-scrolled', window.scrollY > 12); }
+window.addEventListener('scroll', updateHeaderSurface, { passive: true });
+updateHeaderSurface();

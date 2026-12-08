@@ -1,19 +1,15 @@
-<div align="center">
+![TutoFrame — Record. Teach. Inspire. Native recording for Mac, by KhanhPham.](docs/assets/readme-cover.svg)
 
-# ◉ TutoFrame
+# TutoFrame
 
-**Record. Teach. Inspire.**
+Record your screen, voice and webcam in a native Mac workspace. Keep the originals. Share your tutorial.
 
-Native screen and webcam recording for macOS · Created by **KhanhPham**
+[Download](https://github.com/khanhpn/tuto_frame/releases) · [Website](https://khanhpn.github.io/tuto_frame/) · [User guide](docs/USER_GUIDE.md) · [Tiếng Việt](README.vi.md) · [Contribute](CONTRIBUTING.md)
 
-[Website](https://khanhpn.github.io/tuto_frame/) · [Downloads](https://github.com/khanhpn/tuto_frame/releases) · [User guide](docs/USER_GUIDE.md) · [Contributing](CONTRIBUTING.md)
-
-[![Release pipeline](https://github.com/khanhpn/tuto_frame/actions/workflows/publish.yml/badge.svg)](https://github.com/khanhpn/tuto_frame/actions/workflows/publish.yml)
-[![Pull request checks](https://github.com/khanhpn/tuto_frame/actions/workflows/ci.yml/badge.svg)](https://github.com/khanhpn/tuto_frame/actions/workflows/ci.yml)
-
-</div>
-
-![TutoFrame native recording dashboard in dark mode](docs/assets/dashboard-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/dashboard-light.png">
+  <img src="docs/assets/dashboard-dark.png" alt="TutoFrame native screen and webcam recording dashboard" width="100%">
+</picture>
 
 *Actual native SwiftUI interface rendered with test-only device metadata. No user footage or simulated camera stream is included.*
 
@@ -21,7 +17,7 @@ TutoFrame helps you record coding walkthroughs, software demonstrations and tuto
 
 > **Development preview.** Automated builds are ad-hoc signed, **not notarized**. Real camera/audio synchronization, long recordings, performance targets and clean-Mac installation still require acceptance testing. This repository contains a working app and a longer specification; the specification is not a claim that M0–M6 are complete.
 
-## What you can use today
+## Record your screen and your face
 
 | Capability | Current behavior |
 |---|---|
@@ -38,7 +34,7 @@ Dragging the floating camera moves the **preview only**. The exported overlay us
 
 Hardware acceleration and low CPU/RAM are engineering goals, not measured guarantees. The direct capture path uses native automatic quality; it does not yet expose controlled bitrate or a reliable file-size estimate.
 
-## Install or build
+## Get started
 
 Download an Apple Silicon installer from [Releases](https://github.com/khanhpn/tuto_frame/releases). Open the DMG and drag TutoFrame to Applications. Stop recording and quit the app before replacing an older version. Verify the download with the release's `SHA256SUMS`:
 
@@ -128,7 +124,3 @@ The non-destructive timeline editor, smart auto zoom, cursor effects, annotation
 ## Contribute
 
 Bug reports, reproducible tests, accessibility improvements and native performance work are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Source and comments are English. License selection remains pending; public availability alone is not a general reuse license.
-
----
-
-**Tiếng Việt:** TutoFrame là ứng dụng quay màn hình và webcam native macOS của KhanhPham. Chọn nguồn quay, mic và camera, bấm Start rồi Stop; video được lưu trên máy. Đây là bản preview đang phát triển, chưa hoàn tất editor/auto zoom và các gate nghiệm thu phần cứng. Xem [hướng dẫn sử dụng song ngữ](docs/USER_GUIDE.md) và [trạng thái thực hiện](IMPLEMENTATION_STATUS.md).
