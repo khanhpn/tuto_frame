@@ -2,6 +2,7 @@ import Foundation
 import ScreenCaptureKit
 import AVFoundation
 import CoreGraphics
+import CoreVideo
 import Synchronization
 import TutoFrameCore
 
@@ -100,6 +101,8 @@ public actor DirectRecorder: RecordingBackend {
             let pixels = try CaptureGeometry.fit(width: rect.width * Double(filter.pointPixelScale), height: rect.height * Double(filter.pointPixelScale), maximumWidth: settings.maximumWidth, maximumHeight: settings.maximumHeight)
             let configuration = SCStreamConfiguration()
             configuration.width = pixels.width; configuration.height = pixels.height
+            configuration.captureResolution = .best
+            configuration.pixelFormat = kCVPixelFormatType_32BGRA
             configuration.minimumFrameInterval = CMTime(value: 1, timescale: Int32(settings.framesPerSecond))
             configuration.queueDepth = 3
             configuration.showsCursor = settings.showCursor
@@ -111,7 +114,8 @@ public actor DirectRecorder: RecordingBackend {
             configuration.excludesCurrentProcessAudio = true
             configuration.captureDynamicRange = .SDR
             configuration.colorSpaceName = CGColorSpace.itur_709
-            configuration.scalesToFit = true
+            // Window resize may downscale to the selected limit, but must never enlarge pixels.
+            configuration.scalesToFit = false
             if crop != nil { configuration.sourceRect = rect }
             if settings.microphone {
                 guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { throw RecordingError.invalid("Allow microphone access or turn the microphone off.") }

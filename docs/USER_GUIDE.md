@@ -23,7 +23,7 @@ Use **TutoFrame → Settings…** (Cmd+,) to choose English or Tiếng Việt. O
 
 Screen-only recording saves an MP4. Webcam sessions preserve screen MP4, camera MOV and `manifest.json` inside a `.tutoframe` directory; the composed tutorial is in `exports/`. Keep originals until you have checked the final video. Original tracks may contain private material.
 
-The current direct mode fits within 1920×1080 and uses native automatic quality. Choose supported H.264/HEVC and 24/30/60 fps. No controlled bitrate, guaranteed file size, full editor, pause or crash recovery is available yet.
+Recording defaults to Native/Retina, retaining source pixels within 7680×4320 without upscaling. Choose 4K or 1080p to reduce dimensions, supported H.264/HEVC and 24/30/60 fps. Pause stops screen, microphone and camera; Resume creates a synchronized segment. Stop joins completed segments without the paused interval. Source segments are retained. Controlled bitrate, guaranteed file size, a full editor and crash recovery remain unavailable.
 
 ### Shortcuts and troubleshooting
 
@@ -58,7 +58,7 @@ Mở **TutoFrame → Settings…** (Cmd+,) để chọn English hoặc Tiếng V
 
 Quay màn hình lưu MP4. Phiên webcam lưu MP4 màn hình, MOV camera, `manifest.json` trong thư mục `.tutoframe`; video ghép nằm trong `exports/`. Giữ nguồn đến khi kiểm tra xong; nguồn vẫn có thể chứa thông tin riêng tư.
 
-Chế độ direct hiện giới hạn trong 1920×1080, chất lượng tự động native, H.264/HEVC và 24/30/60 fps theo khả năng. Chưa có chỉnh bitrate, cam kết kích thước file, editor đầy đủ, pause hay crash recovery.
+Mặc định Native/Retina giữ pixel nguồn trong giới hạn 7680×4320, không phóng lớn nguồn; có lựa chọn 4K/1080p, H.264/HEVC và 24/30/60 fps. Tạm dừng sẽ dừng màn hình, mic và camera; Tiếp tục tạo đoạn đồng bộ mới. Dừng sẽ nối các đoạn đã hoàn tất, bỏ thời gian pause và giữ nguồn. Chưa có chỉnh bitrate, cam kết kích thước file, editor đầy đủ hay crash recovery.
 
 Cmd+Shift+R chỉ hoạt động khi app active, không phải phím toàn hệ thống. Cmd+Q thoát bình thường, có hỏi nếu còn quay/export. Nếu danh sách nguồn rỗng, kiểm tra quyền rồi Refresh Sources. Nếu thiếu mic/camera, cấp quyền riêng và chọn thiết bị hoặc tắt nguồn không cần. Nếu lỗi hoàn tất, giữ staging được báo; không xóa media còn có thể khôi phục.
 
@@ -75,3 +75,10 @@ See [MANUAL_ACCEPTANCE.md](MANUAL_ACCEPTANCE.md) for real permission, camera LED
 Hover over Codec, FPS, Countdown, system audio, microphone or cursor to see native help. Expand **Recording settings explained** to read the main explanations without hovering. H.264 is a compatibility-oriented choice; HEVC may reduce size at similar quality but needs compatible playback. 30 fps is a useful tutorial starting point; 60 fps favors smooth motion and can increase work and size. Countdown gives time to switch apps. Quality/bitrate remain automatic.
 
 Rê chuột lên Codec, FPS, Đếm ngược, system audio, mic hoặc con trỏ để xem tooltip. Mở **Giải thích thông số quay** để đọc mà không cần rê chuột. H.264 ưu tiên tương thích; HEVC có thể giảm dung lượng nhưng cần trình phát hỗ trợ. 30 fps phù hợp bắt đầu quay tutorial; 60 fps mượt hơn nhưng có thể tăng xử lý/dung lượng. Đếm ngược cho thời gian chuyển app; chất lượng/bitrate vẫn tự động.
+
+
+## Pause, resume and recording status
+
+The menu bar shows a red REC icon and elapsed recorded time while capture is active. Pause changes it to an amber pause icon; Resume continues with a fresh synchronized segment. These shortcuts work while TutoFrame is active: Cmd+Shift+P for Pause/Resume and Cmd+Shift+R for Stop. They are not global shortcuts.
+
+Webcam pause may briefly render the completed segment before becoming paused. Export progress/cancellation remain visible; cancellation preserves raw sources. Do not change source dimensions while paused: a changed window size can make lossless joining fail, with originals retained. The .tutoframe folder contains media/segment-N and a schema-2 segmented manifest; per-webcam source manifests remain inside their segment folders. No source media is overwritten.

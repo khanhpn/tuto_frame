@@ -8,7 +8,7 @@ case "$profile" in
     *) echo "Unknown TUTOFRAME_TEST_PROFILE: $profile (use full or hosted)" >&2; exit 64 ;;
 esac
 # Explicit owner-authorized CI exclusion. Local tests default to the full suite.
-media_render_tests='nativeSyntheticMoviePassesValidation|nativeOverlayRendersCameraAndPreservesSources|cancellingAfterRenderNeverPublishesOrChangesSources|nativeMirrorAndCornerRenderMatchOptions|nativeShapeMaskPreservesBackgroundAtCorners'
+media_render_tests='nativeSyntheticMoviePassesValidation|nativeOverlayRendersCameraAndPreservesSources|cancellingAfterRenderNeverPublishesOrChangesSources|nativeMirrorAndCornerRenderMatchOptions|nativeShapeMaskPreservesBackgroundAtCorners|nativeOverlayKeepsScreenVisibleOutsideCameraTimeRange|nativeOverlayPreservesRotatedScreenPixels|nativeJoinedSegmentsHaveNoPauseGapAndPreserveOriginals'
 if [[ "$profile" == hosted ]]; then
     echo "SKIPPED native encode/render integration on hosted VM: $media_render_tests"
     echo 'Hardware/video acceptance remains pending; run make test on a physical Mac.'

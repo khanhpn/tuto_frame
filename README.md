@@ -40,7 +40,7 @@ Prices are USD and terms may change. Competitor DMG bytes checked 9 December 202
 | Capability | Current behavior |
 |---|---|
 | Screen recording | Explicitly choose a full display, one window or a selected region |
-| Native output | H.264 / HEVC MP4 according to native capabilities; fit within 1920×1080, 24/30/60 fps |
+| Native output | H.264 / HEVC MP4 according to native capabilities; Native/Retina by default, optional 4K/1080p bounds, 24/30/60 fps |
 | Audio | Optional microphone with device selection and optional system audio; independent studio audio editing remains planned |
 | Webcam | Record screen and camera separately; floating live preview, circle/rounded/rectangle shapes, corner, size and mirror |
 | Final video | Compose the webcam overlay after Stop, with progress/cancellation; preserve original source tracks |
@@ -131,7 +131,7 @@ See [delivery setup and recovery](docs/DELIVERY.md). GitHub-hosted CI uses the r
 
 ## Roadmap and validation
 
-The non-destructive timeline editor, smart auto zoom, cursor effects, annotations, controlled bitrate/hardware telemetry, pause/resume, independent studio audio mixer, crash recovery and offline subtitles remain future work. They are not available buttons or certified features in this preview.
+The non-destructive timeline editor, smart auto zoom, cursor effects, annotations, controlled bitrate/hardware telemetry, independent studio audio mixer, crash recovery and offline subtitles remain future work. They are not available buttons or certified features in this preview.
 
 - [Implementation status and actual evidence](IMPLEMENTATION_STATUS.md)
 - [Manual device acceptance](docs/MANUAL_ACCEPTANCE.md)

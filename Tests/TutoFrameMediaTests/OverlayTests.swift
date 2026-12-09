@@ -64,9 +64,10 @@ private func appendLE<T: FixedWidthInteger>(_ value: T, to data: inout Data) {
     withUnsafeBytes(of: &little) { data.append(contentsOf: $0) }
 }
 
-private func makeColorMovie(_ url: URL, width: Int, height: Int, red: UInt8, blue: UInt8, rightGreen: Bool = false) async throws {
+private func makeColorMovie(_ url: URL, width: Int, height: Int, red: UInt8, blue: UInt8, rightGreen: Bool = false, transform: CGAffineTransform = .identity) async throws {
     let writer = try AVAssetWriter(outputURL: url, fileType: url.pathExtension == "mov" ? .mov : .mp4)
     let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height])
+    input.transform = transform
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
     guard writer.canAdd(input) else { throw RecordingError.invalid("Fixture input unavailable") }
     writer.add(input)
@@ -171,4 +172,80 @@ private actor FinishGateValidator: MediaValidating {
     #expect(center[2] > 150 && center[0] < 100)
     if shape == .rectangle { #expect(corner[2] > 150 && corner[0] < 100) }
     else { #expect(corner[0] > 150 && corner[2] < 100) }
+}
+
+@Test(arguments: [-1.0, 1.0]) func nativeOverlayKeepsScreenVisibleOutsideCameraTimeRange(cameraOffset: Double) async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let screen = folder.appendingPathComponent("screen.mp4"), camera = folder.appendingPathComponent("camera.mov"), result = folder.appendingPathComponent("result.mp4")
+    try await makeColorMovie(screen, width: 320, height: 180, red: 240, blue: 0)
+    try await makeColorMovie(camera, width: 80, height: 60, red: 0, blue: 240)
+    var options = WebcamSettings(); options.deviceID = "fixture"; options.shape = .rectangle
+    _ = try await OverlayExporter().export(OverlayExportRequest(screenURL: screen, cameraURL: camera, screenStart: 100, cameraStart: 100 + cameraOffset, settings: options, destination: result))
+    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: result))
+    generator.requestedTimeToleranceBefore = .zero; generator.requestedTimeToleranceAfter = .zero
+    let outsideTime = cameraOffset > 0 ? 0.5 : 1.5
+    let insideTime = cameraOffset > 0 ? 1.5 : 0.5
+    let outside = try await generator.image(at: CMTime(seconds: outsideTime, preferredTimescale: 600)).image
+    let inside = try await generator.image(at: CMTime(seconds: insideTime, preferredTimescale: 600)).image
+    let uncovered = try pixel(outside, x: 280, y: 145), covered = try pixel(inside, x: 280, y: 145)
+    #expect(uncovered[0] > 150 && uncovered[2] < 100)
+    #expect(covered[2] > 150 && covered[0] < 100)
+    for image in [outside, inside] {
+        let background = try pixel(image, x: 100, y: 80)
+        #expect(background[0] > 150 && background[2] < 100)
+    }
+}
+
+@Test func nativeOverlayPreservesRotatedScreenPixels() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let screen = folder.appendingPathComponent("screen.mp4"), camera = folder.appendingPathComponent("camera.mov"), result = folder.appendingPathComponent("result.mp4")
+    try await makeColorMovie(screen, width: 320, height: 180, red: 240, blue: 0, transform: CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 180, ty: 0))
+    try await makeColorMovie(camera, width: 80, height: 60, red: 0, blue: 240)
+    var options = WebcamSettings(); options.deviceID = "fixture"
+    _ = try await OverlayExporter().export(OverlayExportRequest(screenURL: screen, cameraURL: camera, screenStart: 100, cameraStart: 100, settings: options, destination: result))
+    let facts = try await NativeMediaValidator().validate(result)
+    #expect(facts.width == 180 && facts.height == 320)
+    let image = try await AVAssetImageGenerator(asset: AVURLAsset(url: result)).image(at: CMTime(seconds: 0.5, preferredTimescale: 600)).image
+    let background = try pixel(image, x: 50, y: 50)
+    #expect(background[0] > 150 && background[2] < 100)
+}
+
+@Test func nativeJoinedSegmentsHaveNoPauseGapAndPreserveOriginals() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let first = folder.appendingPathComponent("first.mp4"), second = folder.appendingPathComponent("second.mp4"), output = folder.appendingPathComponent("joined.mp4")
+    try await makeColorMovie(first, width: 320, height: 180, red: 240, blue: 0)
+    try await makeColorMovie(second, width: 320, height: 180, red: 0, blue: 240)
+    for (name, source) in [("first-tone", first), ("second-tone", second)] {
+        let fixture = folder.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: fixture, withIntermediateDirectories: false)
+        try await addToneToScreen(source, folder: fixture)
+    }
+    let originals = try [Data(contentsOf: first), Data(contentsOf: second)]
+    let result = try await NativeSegmentJoiner().join([first, second], destination: output)
+    let facts = try await NativeMediaValidator().validate(result)
+    #expect(abs(facts.duration - 4) < 0.1)
+    #expect(facts.width == 320 && facts.height == 180)
+    #expect(facts.audioTracks == 1)
+    let audioTracks = try await AVURLAsset(url: result).loadTracks(withMediaType: .audio)
+    let audio = try #require(audioTracks.first)
+    let audioRange = try await audio.load(.timeRange)
+    #expect(audioRange.start.seconds <= 0.02)
+    #expect(CMTimeRangeGetEnd(audioRange).seconds >= 3.95)
+    #expect(CMTimeRangeContainsTime(audioRange, time: CMTime(value: 2, timescale: 1)))
+    let generator = AVAssetImageGenerator(asset: AVURLAsset(url: result))
+    generator.requestedTimeToleranceBefore = .zero; generator.requestedTimeToleranceAfter = .zero
+    let before = try await generator.image(at: CMTime(seconds: 1.5, preferredTimescale: 600)).image
+    let after = try await generator.image(at: CMTime(seconds: 2.5, preferredTimescale: 600)).image
+    let red = try pixel(before, x: 100, y: 80), blue = try pixel(after, x: 100, y: 80)
+    #expect(red[0] > 150 && red[2] < 100)
+    #expect(blue[2] > 150 && blue[0] < 100)
+    #expect(try Data(contentsOf: first) == originals[0])
+    #expect(try Data(contentsOf: second) == originals[1])
+    do { _ = try await NativeSegmentJoiner().join([first, second], destination: output); Issue.record("An existing joined export was overwritten") } catch {}
 }

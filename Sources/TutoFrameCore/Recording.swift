@@ -13,8 +13,9 @@ public enum CaptureSource: Hashable, Codable, Sendable {
 }
 public struct RecordingSettings: Codable, Sendable, Equatable {
     public var framesPerSecond = 30
-    public var maximumWidth = 1920
-    public var maximumHeight = 1080
+    public var maximumWidth = 7680
+    public var maximumHeight = 4320
+    public private(set) var qualitySchemaVersion = 1
     public var codec: VideoCodec = .hevc
     public var systemAudio = false
     public var microphone = false
@@ -22,6 +23,30 @@ public struct RecordingSettings: Codable, Sendable, Equatable {
     public var webcam: WebcamSettings? = nil
     public var countdown = 3
     public init() {}
+    public var quality: RecordingQuality {
+        get { RecordingQuality.allCases.first { $0.maximumWidth == maximumWidth && $0.maximumHeight == maximumHeight } ?? .native }
+        set { maximumWidth = newValue.maximumWidth; maximumHeight = newValue.maximumHeight }
+    }
+    private enum CodingKeys: String, CodingKey {
+        case framesPerSecond, maximumWidth, maximumHeight, qualitySchemaVersion, codec, systemAudio, microphone, showCursor, webcam, countdown
+    }
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        framesPerSecond = try values.decodeIfPresent(Int.self, forKey: .framesPerSecond) ?? 30
+        maximumWidth = try values.decodeIfPresent(Int.self, forKey: .maximumWidth) ?? 7680
+        maximumHeight = try values.decodeIfPresent(Int.self, forKey: .maximumHeight) ?? 4320
+        let schema = try values.decodeIfPresent(Int.self, forKey: .qualitySchemaVersion)
+        guard schema == nil || schema == 1 else { throw DecodingError.dataCorruptedError(forKey: .qualitySchemaVersion, in: values, debugDescription: "Unsupported recording quality schema.") }
+        // Earlier UI always saved the fixed 1080p cap; it was not an explicit quality choice.
+        if schema == nil, maximumWidth == 1920, maximumHeight == 1080 { quality = .native }
+        qualitySchemaVersion = 1
+        codec = try values.decodeIfPresent(VideoCodec.self, forKey: .codec) ?? .hevc
+        systemAudio = try values.decodeIfPresent(Bool.self, forKey: .systemAudio) ?? false
+        microphone = try values.decodeIfPresent(Bool.self, forKey: .microphone) ?? false
+        showCursor = try values.decodeIfPresent(Bool.self, forKey: .showCursor) ?? true
+        webcam = try values.decodeIfPresent(WebcamSettings.self, forKey: .webcam)
+        countdown = try values.decodeIfPresent(Int.self, forKey: .countdown) ?? 3
+    }
     public func validate() throws {
         try webcam?.validate()
         guard [24, 30, 60].contains(framesPerSecond) else { throw RecordingError.invalid("Choose 24, 30 or 60 fps.") }

@@ -122,3 +122,10 @@
 - Giữ domain/code lỗi camera và nhãn Camera/Screen trong chẩn đoán; thông báo footer không cắt ở ba dòng, trạng thái lỗi dùng màu cảnh báo.
 - Thêm tooltip Anh–Việt cho Codec/FPS/Countdown/output/audio/cursor/position và mục mở rộng Giải thích thông số quay; cập nhật Help offline.
 - Regression classification và localization cùng full native suite 39 tests PASS. Quay webcam thật sau bản sửa vẫn chờ owner xác nhận; không coi lỗi runtime đã được nghiệm thu chỉ từ tests.
+
+## 0.3.0 — local development preview — 2026-12-10
+- Native/Retina trở thành mặc định, thêm lựa chọn 4K/1080p; nâng settings 1080p cũ chưa có lựa chọn độ phân giải, giữ lựa chọn mới khi lưu. Không upscale; ScreenCaptureKit dùng best capture resolution và BGRA.
+- Thêm Pause/Resume thực bằng đoạn ghi đồng bộ: dừng màn hình/mic/camera, tiếp tục vào đoạn mới, nối MP4 passthrough không chèn thời gian pause; giữ nguồn và manifest segmented schema 2. Xử lý lỗi resume/journal/cancel và Retry Stop chưa xác nhận.
+- Menu bar có REC đỏ/thời gian, trạng thái tạm dừng màu cam, Pause/Resume/Stop; thiết kế lại UI native ưu tiên nguồn và chất lượng, thư mục lưu luôn thấy, tooltip Anh–Việt.
+- Giữ updater native có byte progress, checksum/DMG/bundle verification, helper có backup/rollback và mở lại; bảng so sánh theo giá/size/load/speed/output, dùng số liệu download có nguồn chính thức, không dựng benchmark CPU/RAM.
+- Đã chạy native regression về pixel, rotation, camera timeline, nối video/audio, lifecycle/failure và UI fixture. Lỗi video đen owner báo chưa có file để tái hiện; không tuyên bố đã sửa chỉ từ test tổng hợp. Quay/pause/menu bar thật cần nghiệm thu owner.

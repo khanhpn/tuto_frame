@@ -35,7 +35,7 @@ Giá USD và điều kiện gói có thể thay đổi. DMG đối chiếu ngày
 | Nhu cầu | Cách hoạt động |
 |---|---|
 | Chọn nội dung quay | Toàn màn hình, cửa sổ hoặc vùng chọn rõ ràng |
-| Video | H.264 / HEVC theo khả năng native, tối đa trong khung 1920×1080, 24/30/60 fps |
+| Video | H.264 / HEVC theo khả năng native, Native/Retina mặc định, tùy chọn giới hạn 4K/1080p, 24/30/60 fps |
 | Âm thanh | Bật/tắt system audio và microphone, chọn thiết bị mic |
 | Webcam | Preview nổi, hình tròn/bo góc/chữ nhật, chọn góc, kích thước và mirror |
 | Bảo toàn bản gốc | Màn hình và camera lưu riêng; ghép overlay sau Stop, có tiến trình và hủy xuất |
@@ -100,7 +100,7 @@ Quay màn hình lưu MP4. Phiên webcam giữ screen MP4, camera MOV và manifes
 
 Workflow trên main chạy test, build app/DMG, kiểm tra, tạo version/tag/release rồi cập nhật Pages theo cùng version. PR chỉ kiểm tra. Runner dùng toolchain Apple đã có; không cài thêm. Xem [thiết lập và phục hồi CI](docs/DELIVERY.md); việc phát hành build không chứng minh nghiệm thu phần cứng đã đạt.
 
-Editor không phá hủy, auto zoom, hiệu ứng con trỏ, annotation, chỉnh bitrate, pause/resume, mixer độc lập, crash recovery và phụ đề offline vẫn nằm trong roadmap.
+Editor không phá hủy, auto zoom, hiệu ứng con trỏ, annotation, chỉnh bitrate, mixer độc lập, crash recovery và phụ đề offline vẫn nằm trong roadmap.
 
 | Tài liệu | Nội dung |
 |---|---|

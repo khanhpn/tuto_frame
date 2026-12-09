@@ -18,7 +18,7 @@ Mở **TutoFrame → Settings…** (Cmd+,) để chọn English hoặc Tiếng V
 
 Quay màn hình lưu MP4. Phiên webcam lưu MP4 màn hình, MOV camera, `manifest.json` trong thư mục `.tutoframe`; video ghép nằm trong `exports/`. Giữ nguồn đến khi kiểm tra xong; nguồn vẫn có thể chứa thông tin riêng tư.
 
-Chế độ direct hiện giới hạn trong 1920×1080, chất lượng tự động native, H.264/HEVC và 24/30/60 fps theo khả năng. Chưa có chỉnh bitrate, cam kết kích thước file, editor đầy đủ, pause hay crash recovery.
+Mặc định Native/Retina giữ pixel nguồn trong giới hạn 7680×4320, không phóng lớn nguồn; có lựa chọn 4K/1080p, H.264/HEVC và 24/30/60 fps. Tạm dừng sẽ dừng màn hình, mic và camera; Tiếp tục tạo đoạn đồng bộ mới. Dừng sẽ nối các đoạn đã hoàn tất, bỏ thời gian pause và giữ nguồn. Chưa có chỉnh bitrate, cam kết kích thước file, editor đầy đủ hay crash recovery.
 
 Cmd+Shift+R chỉ hoạt động khi app active, không phải phím toàn hệ thống. Cmd+Q thoát bình thường, có hỏi nếu còn quay/export. Nếu danh sách nguồn rỗng, kiểm tra quyền rồi Refresh Sources. Nếu thiếu mic/camera, cấp quyền riêng và chọn thiết bị hoặc tắt nguồn không cần. Nếu lỗi hoàn tất, giữ staging được báo; không xóa media còn có thể khôi phục.
 
@@ -29,4 +29,11 @@ Tải bản mới và checksum từ [Releases chính thức](https://github.com/
 
 ## Thông số quay
 
-Rê chuột lên Codec, FPS hoặc Đếm ngược để xem giải thích, hoặc mở Giải thích thông số quay. H.264 ưu tiên tương thích; HEVC có thể giảm dung lượng ở chất lượng tương đương nhưng cần trình phát hỗ trợ. Bắt đầu với 30 fps cho tutorial; 60 fps mượt hơn khi chuyển động nhưng có thể tăng xử lý và dung lượng. Đếm ngược cho bạn thời gian chuyển app trước quay. MP4 vừa trong khung 1080p; bitrate và chất lượng được chọn tự động.
+Rê chuột lên Codec, FPS hoặc Đếm ngược để xem giải thích, hoặc mở Giải thích thông số quay. H.264 ưu tiên tương thích; HEVC có thể giảm dung lượng ở chất lượng tương đương nhưng cần trình phát hỗ trợ. Bắt đầu với 30 fps cho tutorial; 60 fps mượt hơn khi chuyển động nhưng có thể tăng xử lý và dung lượng. Đếm ngược cho bạn thời gian chuyển app trước quay. Native/Retina là mặc định; tùy chọn 4K/1080p giúp giảm kích thước. Bitrate và chất lượng tự động.
+
+
+## Tạm dừng, tiếp tục và trạng thái quay
+
+Thanh menu hiện REC đỏ và thời gian đã quay khi đang ghi; Tạm dừng đổi sang biểu tượng pause màu cam. Tiếp tục tạo đoạn đồng bộ mới. Cmd+Shift+P để tạm dừng/tiếp tục, Cmd+Shift+R để dừng khi TutoFrame đang active; đây không phải phím tắt toàn hệ thống.
+
+Pause webcam có thể cần ghép đoạn vừa quay trước khi dừng hẳn. Tiến trình và hủy ghép vẫn hiện, giữ track gốc khi hủy. Không đổi kích thước nguồn khi pause vì có thể khiến nối không mất chất lượng bị lỗi; các đoạn gốc vẫn được giữ. Thư mục .tutoframe chứa media/segment-N và manifest segmented schema 2, cùng manifest nguồn webcam bên trong từng đoạn.

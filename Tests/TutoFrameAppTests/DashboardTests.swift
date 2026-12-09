@@ -132,3 +132,30 @@ private actor ProgressDownloadFixture: UpdatePreparing {
     await updates.cancelAndWait()
     #expect(!updates.updating)
 }
+
+@MainActor @Test func recordingAndPausedControlsRenderAtMinimumWindowSize() async throws {
+    _ = NSApplication.shared
+    let suite = "TutoFrameCaptureStateFixture-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let language = AppLocalization(defaults: defaults); language.language = .vietnamese
+    let model = AppModel(localization: language)
+    // UI state fixtures only: no capture session, camera access or recording starts.
+    model.busy = true; model.seconds = 125; model.settings.microphone = false
+    for paused in [false, true] {
+        model.isRecording = !paused; model.isPaused = paused
+        model.status = paused ? "Recording paused" : "Recording"
+        let host = NSHostingView(rootView: RecordingView(model: model))
+        host.frame = CGRect(x: 0, y: 0, width: 920, height: 660)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = host; window.appearance = NSAppearance(named: .aqua)
+        host.layoutSubtreeIfNeeded(); try await Task.sleep(for: .milliseconds(150))
+        let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let data = try #require(bitmap.representation(using: .png, properties: [:]))
+        let state = paused ? "paused" : "recording"
+        try data.write(to: URL(fileURLWithPath: "/tmp/tutoframe-dashboard-\(state)-minimum.png"))
+        #expect(bitmap.pixelsWide >= 920 && bitmap.pixelsHigh >= 660)
+        window.contentView = nil
+    }
+}

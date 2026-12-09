@@ -18,7 +18,7 @@ Use **TutoFrame → Settings…** (Cmd+,) to choose English or Tiếng Việt. O
 
 Screen-only recording saves an MP4. Webcam sessions preserve screen MP4, camera MOV and `manifest.json` inside a `.tutoframe` directory; the composed tutorial is in `exports/`. Keep originals until you have checked the final video. Original tracks may contain private material.
 
-The current direct mode fits within 1920×1080 and uses native automatic quality. Choose supported H.264/HEVC and 24/30/60 fps. No controlled bitrate, guaranteed file size, full editor, pause or crash recovery is available yet.
+Recording defaults to Native/Retina, retaining source pixels within 7680×4320 without upscaling. Choose 4K or 1080p to reduce dimensions, supported H.264/HEVC and 24/30/60 fps. Pause stops screen, microphone and camera; Resume creates a synchronized segment. Stop joins completed segments without the paused interval. Source segments are retained. Controlled bitrate, guaranteed file size, a full editor and crash recovery remain unavailable.
 
 ### Shortcuts and troubleshooting
 
@@ -35,4 +35,11 @@ Use [official Releases](https://github.com/khanhpn/tuto_frame/releases) to obtai
 
 ## Recording settings
 
-Hover over Codec, FPS or Countdown for an explanation, or expand Recording settings explained. H.264 favors playback compatibility; HEVC can reduce size at similar quality but needs compatible players. Start with 30 fps for tutorials; 60 fps is smoother for motion but can increase processing and size. Countdown gives time to switch apps before capture. MP4 output fits within 1080p; quality and bitrate are automatic.
+Hover over Codec, FPS or Countdown for an explanation, or expand Recording settings explained. H.264 favors playback compatibility; HEVC can reduce size at similar quality but needs compatible players. Start with 30 fps for tutorials; 60 fps is smoother for motion but can increase processing and size. Countdown gives time to switch apps before capture. Native/Retina is the default; optional 4K/1080p bounds reduce dimensions. Quality and bitrate are automatic.
+
+
+## Pause, resume and recording status
+
+The menu bar shows a red REC icon and elapsed recorded time while capture is active. Pause changes it to an amber pause icon; Resume continues with a fresh synchronized segment. These shortcuts work while TutoFrame is active: Cmd+Shift+P for Pause/Resume and Cmd+Shift+R for Stop. They are not global shortcuts.
+
+Webcam pause may briefly render the completed segment before becoming paused. Export progress/cancellation remain visible; cancellation preserves raw sources. Do not change source dimensions while paused: a changed window size can make lossless joining fail, with originals retained. The .tutoframe folder contains media/segment-N and a schema-2 segmented manifest; per-webcam source manifests remain inside their segment folders. No source media is overwritten.

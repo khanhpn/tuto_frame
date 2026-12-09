@@ -58,7 +58,7 @@ These design choices are inspectable. They do not establish a numerical performa
 
 TutoFrame is ad-hoc signed and not notarized. Hardware recording, audio sync, long recordings, performance and clean-Mac acceptance remain pending. The current path uses native automatic quality and offers H.264/HEVC according to native capabilities; controlled bitrate and certified hardware-encoding telemetry remain planned.
 
-The non-destructive timeline editor, smart auto zoom, cursor effects, pause/resume and independent studio audio mixer are not implemented. Choose tools with those capabilities when they are essential today. See [implementation status](../IMPLEMENTATION_STATUS.md) and [manual acceptance](MANUAL_ACCEPTANCE.md).
+The non-destructive timeline editor, smart auto zoom, cursor effects and independent studio audio mixer are not implemented. Choose tools with those capabilities when they are essential today. See [implementation status](../IMPLEMENTATION_STATUS.md) and [manual acceptance](MANUAL_ACCEPTANCE.md).
 
 ## How to measure fairly
 

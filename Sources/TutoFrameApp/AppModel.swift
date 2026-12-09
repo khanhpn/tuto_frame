@@ -28,6 +28,8 @@ import TutoFrameMedia
     @Published var bytes = 0
     @Published var lastOutput: URL?
     @Published var isRecording = false
+    @Published var isPaused = false
+    @Published var pauseTransition = false
     @Published var showSetupAlert = false
     @Published var setupAlertMessage = ""
     @Published var setupAlertIssue: RecordingSetupIssue?
@@ -40,7 +42,7 @@ import TutoFrameMedia
     @Published var lastSourcesFolder: URL?
     @Published var liveCameraVisible = false
     private let catalog = SourceCatalog()
-    private let recorder: ScreenCameraRecorder
+    private let recorder: PausableRecorder
     private let coordinator: RecordingCoordinator
     private let regionSelector = RegionSelector()
     private let cameraPreview = CameraPreviewController()
@@ -49,11 +51,12 @@ import TutoFrameMedia
     private var telemetry: Task<Void, Never>?
     private var finalizationMonitor: Task<Void, Never>?
     private var stopRequested = false
+    private var pauseCommand: Task<Void, Never>?
     private var activeSessionToken: UUID?
     let codecs = DirectRecorder.capabilities.codecs
     init(localization: AppLocalization = AppLocalization()) {
         self.localization = localization
-        let recorder = ScreenCameraRecorder(); self.recorder = recorder
+        let recorder = PausableRecorder(); self.recorder = recorder
         coordinator = RecordingCoordinator(backend: recorder)
         var loadWarning: String?
         if let data = UserDefaults.standard.data(forKey: "recordingSettings") {
@@ -205,7 +208,7 @@ import TutoFrameMedia
         let destination = destination
         let microphone = selectedMicrophone.isEmpty ? nil : selectedMicrophone
         let token = UUID(); activeSessionToken = token
-        busy = true; stopRequested = false; message = nil; lastOutput = nil; seconds = 0; bytes = 0
+        busy = true; isPaused = false; pauseTransition = false; stopRequested = false; message = nil; lastOutput = nil; seconds = 0; bytes = 0
         exportingCamera = false; overlayProgress = 0; lastSourcesFolder = nil
         do { UserDefaults.standard.set(try JSONEncoder().encode(snapshot), forKey: "recordingSettings") }
         catch { message = "Settings could not be saved: \(error.localizedDescription)" }
@@ -269,11 +272,70 @@ import TutoFrameMedia
             }
         }
     }
+    func pause() async { await setPaused(true) }
+    func resume() async { await setPaused(false) }
+    private func setPaused(_ paused: Bool) async {
+        guard busy, !stopRequested, !pauseTransition, countdownRemaining == nil,
+              let token = activeSessionToken, isPaused != paused, !exportingCamera else { return }
+        pauseTransition = true
+        telemetry?.cancel(); telemetry = nil
+        status = paused ? "Pausing…" : "Resuming…"
+        if paused { monitorFinalization(token: token) }
+        let command = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.pauseTransition = false; self.pauseCommand = nil
+                self.finalizationMonitor?.cancel(); self.finalizationMonitor = nil; self.exportingCamera = false
+            }
+            do {
+                if paused {
+                    try await self.recorder.pause()
+                    guard self.activeSessionToken == token else { return }
+                    self.isPaused = true; self.isRecording = false
+                    self.cameraPreview.hide(); self.liveCameraVisible = false
+                    self.previewMonitor?.cancel(); self.previewMonitor = nil
+                    let progress = await self.recorder.progress()
+                    self.seconds = progress.seconds; self.bytes = progress.bytes
+                    self.lastSourcesFolder = await self.recorder.sourcesFolder
+                    self.status = "Paused"
+                } else {
+                    if self.webcamEnabled, let source = self.selectedSource { self.monitorPreview(token: token, settings: self.webcamSettings, source: source) }
+                    try await self.recorder.resume()
+                    guard self.activeSessionToken == token else { return }
+                    self.isPaused = false; self.isRecording = true; self.status = "Recording"
+                    self.startTelemetry(token: token)
+                }
+            } catch {
+                self.message = error.localizedDescription
+                let backendPaused = await self.recorder.isPaused
+                let session = await self.coordinator.lifecycle.sessionID
+                let captureActive: Bool
+                if let session { captureActive = await self.recorder.requiresCleanup(sessionID: session) }
+                else { captureActive = false }
+                self.isPaused = backendPaused && !captureActive
+                self.isRecording = captureActive
+                if !captureActive { self.cameraPreview.hide(); self.liveCameraVisible = false }
+                self.status = "Pause or resume failed — stop to preserve sources"
+            }
+        }
+        pauseCommand = command
+        await command.value
+        // Finish failed transitions through the normal Stop path outside their task,
+        // avoiding self-await and preserving both live cleanup and retained sources.
+        if !stopRequested, status == "Pause or resume failed — stop to preserve sources" {
+            let transitionMessage = message
+            await stop()
+            if lastOutput != nil, let transitionMessage { message = transitionMessage + "\n" + (message ?? "") }
+        }
+    }
     func cancelCountdown() { guard countdownRemaining != nil else { return }; operation?.cancel() }
     func stop() async {
         guard busy, !stopRequested, let token = activeSessionToken else { return }
         if countdownRemaining != nil { cancelCountdown(); return }
-        stopRequested = true; status = "Finalizing…"
+        stopRequested = true
+        if let command = pauseCommand { await command.value }
+        guard busy, activeSessionToken == token else { return }
+        status = "Finalizing…"
         telemetry?.cancel(); telemetry = nil
         monitorFinalization(token: token)
         do {
@@ -298,7 +360,7 @@ import TutoFrameMedia
         activeSessionToken = nil
         previewMonitor?.cancel(); previewMonitor = nil; cameraPreview.hide(); liveCameraVisible = false
         finalizationMonitor?.cancel(); finalizationMonitor = nil; exportingCamera = false
-        isRecording = false; busy = false; status = "Saved and validated"
+        isRecording = false; isPaused = false; pauseTransition = false; busy = false; status = "Saved and validated"
         message = "\(Int(metadata.width))×\(Int(metadata.height)) · \(String(format: "%.1f", metadata.duration)) s · \(metadata.audioTracks) audio track(s) · \(ByteCountFormatter.string(fromByteCount: metadata.bytes, countStyle: .file))"
         if let warning { message = (message ?? "") + "\n" + warning }
     }
@@ -329,6 +391,7 @@ import TutoFrameMedia
         if needsCleanup {
             message = (message ?? "") + "\nCapture may still be active. Retry Stop; a new recording is blocked until capture is confirmed stopped."
         } else {
+            isPaused = false
             activeSessionToken = nil
             previewMonitor?.cancel(); previewMonitor = nil; cameraPreview.hide(); liveCameraVisible = false
         }

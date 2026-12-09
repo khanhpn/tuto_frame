@@ -81,6 +81,12 @@ import TutoFrameCore
             if model.busy {
                 if model.exportingCamera { Button(language.text("Cancel Overlay Export")) { Task { await model.cancelOverlay() } } }
                 else {
+                    if model.isRecording || model.isPaused {
+                        Button(language.text(model.isPaused ? "Resume Recording" : "Pause Recording")) {
+                            Task { if model.isPaused { await model.resume() } else { await model.pause() } }
+                        }.disabled(model.pauseTransition)
+                            .keyboardShortcut("p", modifiers: [.command, .shift])
+                    }
                     Button(language.text(model.countdownRemaining == nil ? "Stop Recording" : "Cancel Countdown")) { Task { await model.stop() } }
                         .disabled(model.status == "Finalizing…")
                 }
@@ -93,10 +99,31 @@ import TutoFrameCore
             Divider()
             Button(language.text("Quit TutoFrame")) { NSApplication.shared.terminate(nil) }
         } label: {
-            Label(model.busy ? "TutoFrame — \(language.text(model.status))" : "TutoFrame", systemImage: model.busy ? "record.circle.fill" : "record.circle")
+            RecordingMenuBarLabel(isRecording: model.isRecording, isPaused: model.isPaused, seconds: model.seconds, language: language)
         }
     }
 }
+/// Capture state is explicit in both text and shape; preparing/exporting never looks like active recording.
+struct RecordingMenuBarLabel: View {
+    let isRecording: Bool
+    let isPaused: Bool
+    let seconds: Double
+    @ObservedObject var language: AppLocalization
+    private var elapsed: String { "\(Int(seconds) / 60):\(String(format: "%02d", Int(seconds) % 60))" }
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: isPaused ? "pause.circle.fill" : isRecording ? "record.circle.fill" : "record.circle")
+                .renderingMode(.original)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(isPaused ? Color.orange : isRecording ? Color.red : Color.primary)
+            if isPaused { Text("\(language.text("Paused")) \(elapsed)").monospacedDigit() }
+            else if isRecording { Text("REC \(elapsed)").monospacedDigit() }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isPaused ? "TutoFrame, \(language.text("Recording paused")), \(elapsed)" : isRecording ? "TutoFrame, \(language.text("Recording active")), \(elapsed)" : "TutoFrame")
+    }
+}
+
 struct SupportCommands: Commands {
     @ObservedObject var model: AppModel
     @ObservedObject var language: AppLocalization
