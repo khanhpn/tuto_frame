@@ -326,3 +326,6 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Bản đang cài /Applications là 0.2.10; cần Quit và cài bản sửa một lần vì helper cũ không tự sửa được. Chưa thay bundle đang chạy, chưa push/publish remote.
 
 Artifact: `dist/TutoFrame-arm64.dmg`, SHA-256 `4254d7fbd6956963c28efa09fd8914f5b45114aaedbed17a08a11fb5eca0349c`.
+
+### Cài bản sửa updater — 2026-12-10
+Owner xác nhận Quit. Kiểm tra NSRunningApplication không còn TutoFrame trước cài; copy staging cùng volume, verify codesign/version, recheck idle rồi rename có backup. Đã cài `/Applications/TutoFrame.app` 0.3.12 build 1, mở lại exit 0; NSRunningApplication xác nhận PID 84151 đúng đường dẫn/version. Backup bản cũ: `/Applications/.TutoFrame-backup-512039BA-B2D4-41F1-A6EB-47416953C045.app`. Không sửa recordings/preferences/TCC; không push hay publish remote. Nâng cấp qua mạng tới một release mới hơn vẫn chờ release tiếp theo; embedded helper native fixture đã PASS.

@@ -135,3 +135,5 @@
 - Upgrade và recovery yêu cầu instance mới đúng đường dẫn; kiểm tra PID/path sau relaunch.
 - Native fixture nay nhúng/ký helper như production: trước sửa FAIL, sau sửa PASS wait/replace/backup/relaunch. `make release` exit 0; Core 26, Media 21, App 12 trường hợp (1 opt-in network skipped), ký app/helper và DMG verify/mount PASS.
 - Bản đang cài /Applications là 0.2.10; cần Quit và cài bản sửa một lần vì helper cũ không tự sửa được. Chưa thay bundle đang chạy, chưa push/publish remote.
+
+- 2026-12-10: Sau xác nhận owner, cài và mở bản sửa 0.3.12 tại /Applications; xác nhận process/version thực, giữ backup 0.2.10.
