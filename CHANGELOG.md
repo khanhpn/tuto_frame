@@ -129,3 +129,9 @@
 - Menu bar có REC đỏ/thời gian, trạng thái tạm dừng màu cam, Pause/Resume/Stop; thiết kế lại UI native ưu tiên nguồn và chất lượng, thư mục lưu luôn thấy, tooltip Anh–Việt.
 - Giữ updater native có byte progress, checksum/DMG/bundle verification, helper có backup/rollback và mở lại; bảng so sánh theo giá/size/load/speed/output, dùng số liệu download có nguồn chính thức, không dựng benchmark CPU/RAM.
 - Đã chạy native regression về pixel, rotation, camera timeline, nối video/audio, lifecycle/failure và UI fixture. Lỗi video đen owner báo chưa có file để tái hiện; không tuyên bố đã sửa chỉ từ test tổng hợp. Quay/pause/menu bar thật cần nghiệm thu owner.
+
+## 0.3.12 — sửa updater mở lại bản cũ — 2026-12-10
+- Tái hiện helper nhúng trong bundle bị macOS nhận cùng app identity, khiến guard tính chính helper là instance còn chạy và dừng trước bước thay app. Loại helper/parent PID khỏi guard.
+- Upgrade và recovery yêu cầu instance mới đúng đường dẫn; kiểm tra PID/path sau relaunch.
+- Native fixture nay nhúng/ký helper như production: trước sửa FAIL, sau sửa PASS wait/replace/backup/relaunch. `make release` exit 0; Core 26, Media 21, App 12 trường hợp (1 opt-in network skipped), ký app/helper và DMG verify/mount PASS.
+- Bản đang cài /Applications là 0.2.10; cần Quit và cài bản sửa một lần vì helper cũ không tự sửa được. Chưa thay bundle đang chạy, chưa push/publish remote.

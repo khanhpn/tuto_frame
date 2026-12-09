@@ -26,7 +26,9 @@ import TutoFrameCore
         try? FileManager.default.removeItem(at: ready)
         fputs("Update helper: parent exited.\n", stderr)
         guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.khanhpham.tutoframe").contains(where: {
-            !$0.isTerminated && $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == target
+            $0.processIdentifier != ProcessInfo.processInfo.processIdentifier &&
+            $0.processIdentifier != pid && !$0.isTerminated &&
+            $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == target
         }) else { exit(3) }
         do {
             guard Bundle(url: target)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == current else { throw UpdateInstallError.bundle }
@@ -35,7 +37,12 @@ import TutoFrameCore
                 try UpdateReplacement.replace(staged: staged, target: target, backup: backup)
             }.value
             do {
-                _ = try await NSWorkspace.shared.openApplication(at: target, configuration: NSWorkspace.OpenConfiguration())
+                let configuration = NSWorkspace.OpenConfiguration()
+                configuration.createsNewApplicationInstance = true
+                configuration.activates = true
+                let launched = try await NSWorkspace.shared.openApplication(at: target, configuration: configuration)
+                guard launched.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+                      launched.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == target else { throw UpdateInstallError.bundle }
                 // Keep this recoverable backup; cleanup never touches recordings or preferences.
             } catch {
                 try FileManager.default.moveItem(at: target, to: staged)
@@ -44,7 +51,16 @@ import TutoFrameCore
             }
         } catch {
             fputs("Update helper: \(error.localizedDescription)\n", stderr)
-            _ = try? await NSWorkspace.shared.openApplication(at: target, configuration: NSWorkspace.OpenConfiguration())
+            let recoveryConfiguration = NSWorkspace.OpenConfiguration()
+            recoveryConfiguration.createsNewApplicationInstance = true
+            recoveryConfiguration.activates = true
+            do {
+                let recovered = try await NSWorkspace.shared.openApplication(at: target, configuration: recoveryConfiguration)
+                guard recovered.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+                      recovered.bundleURL?.resolvingSymlinksInPath().standardizedFileURL == target else { throw UpdateInstallError.bundle }
+            } catch {
+                fputs("Update helper: recovery relaunch failed: \(error.localizedDescription)\n", stderr)
+            }
             let vietnamese = UserDefaults(suiteName: "com.khanhpham.tutoframe")?.string(forKey: "appLanguage") == "vi"
             let alert = NSAlert(); alert.messageText = vietnamese ? "Không thể hoàn tất cập nhật TutoFrame" : "TutoFrame update could not be completed"
             alert.informativeText = vietnamese

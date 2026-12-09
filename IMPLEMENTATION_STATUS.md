@@ -318,3 +318,11 @@ Các ghi chú cũ “chưa live preview/circle mask” được mục hiện t�
 - Packaging cuối `make release` exit0, v0.3.0 build1: 58 tests thực thi đạt và 1 public-network opt-in skipped (Core26/Media21/App12 listed). App/helper codesign deep/strict PASS; resource verification PASS; DMG verify/mount read-only/verify app trong DMG/detach PASS. SHA-256 DMG 1d48b4be30e8087b464bdc1bc1d876f2f730ca90e02ad0773ebd82d0ef790d59. Bundle trước được kiểm tra không chạy trước publication.
 - `scripts/site.sh` exit0 tạo dist/site0.3.0: DMG1,688,922byte (~1.7MB), app bundle logical files3,772,177byte (~3.8MB), không phải RAM/allocated disk. `test-delivery.sh` PASS version/link upgrade, metadata/bytes/checksum và source protection. WebKit localhost PASS2trang×6chiềurộng×2ngônngữ; đã xem bảng so sánh actual1.7/3.8MB. Source UI images thay bằng native fixtures mới, không có desktop/camera riêng tư.
 - App compile với SDK26.5 có sẵn PASS (71.81s), không đổi selectedtoolchain/càiXcode; đây chỉ là compilation, không phải runtime OS15 hay remoteCI pass.
+
+## 0.3.12 — sửa updater mở lại bản cũ — 2026-12-10
+- Tái hiện helper nhúng trong bundle bị macOS nhận cùng app identity, khiến guard tính chính helper là instance còn chạy và dừng trước bước thay app. Loại helper/parent PID khỏi guard.
+- Upgrade và recovery yêu cầu instance mới đúng đường dẫn; kiểm tra PID/path sau relaunch.
+- Native fixture nay nhúng/ký helper như production: trước sửa FAIL, sau sửa PASS wait/replace/backup/relaunch. `make release` exit 0; Core 26, Media 21, App 12 trường hợp (1 opt-in network skipped), ký app/helper và DMG verify/mount PASS.
+- Bản đang cài /Applications là 0.2.10; cần Quit và cài bản sửa một lần vì helper cũ không tự sửa được. Chưa thay bundle đang chạy, chưa push/publish remote.
+
+Artifact: `dist/TutoFrame-arm64.dmg`, SHA-256 `4254d7fbd6956963c28efa09fd8914f5b45114aaedbed17a08a11fb5eca0349c`.

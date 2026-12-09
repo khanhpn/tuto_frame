@@ -25,3 +25,9 @@ The release feed and checksum are served by the same GitHub publisher. These che
 - `./scripts/test-update-helper.sh`: local GUI session required; isolated native AppKit fixture bundles, actual helper handoff, wait-for-exit, verification, replacement, backup and relaunch. It never captures or touches installed user apps.
 - `TUTOFRAME_LIVE_UPDATE_VERSION=<published numeric version> make test`: opt-in network test, real public installer download/checksum/read-only mount/staging; never installs or launches downloaded code. Default tests do not fetch an update.
 - [Manual acceptance](MANUAL_ACCEPTANCE.md): future version update of an installed app, cancellation/permissions and read-only fallback.
+
+## Embedded-helper relaunch fix (0.3.12)
+
+Earlier helpers could count their own process as another running TutoFrame instance because macOS associates an embedded helper with its containing app bundle. Installation then stopped after the parent quit, leaving the old app and a staged new bundle. The helper now excludes its own PID and the exited parent, and explicitly requests a new application instance at the verified target for both upgrade and recovery.
+
+The native integration fixture now embeds and signs the helper inside its old app, matching production. This fixture failed before the PID fix and passes after it. An affected installed version needs one manual installation of the patched app; retrying its old helper cannot repair that helper. Quit TutoFrame before replacing the installed bundle.

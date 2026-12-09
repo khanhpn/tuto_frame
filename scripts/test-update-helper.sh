@@ -28,12 +28,16 @@ try String(ProcessInfo.processInfo.processIdentifier).write(to: marker, atomical
 DispatchQueue.main.asyncAfter(deadline: .now() + 90) { app.terminate(nil) }
 app.run()
 SWIFT
+bin=$(cd "$root" && swift build --build-system native --arch arm64 --show-bin-path)
+test -x "$bin/TutoFrameUpdater"
 xcrun swiftc "$stage/host.swift" -o "$stage/host"
 for item in 'TutoFrame.app:1.0.0:1' '.TutoFrame-update-fixture.app:1.0.1:2'; do
     IFS=: read -r name version build <<< "$item"
     app="$stage/$name"
-    mkdir -p "$app/Contents/MacOS"
+    mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers"
     cp "$stage/host" "$app/Contents/MacOS/TutoFrame"
+    cp "$bin/TutoFrameUpdater" "$app/Contents/Helpers/TutoFrameUpdater"
+    codesign --force --sign - "$app/Contents/Helpers/TutoFrameUpdater" >/dev/null 2>&1
     cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.khanhpham.tutoframe</string><key>CFBundleExecutable</key><string>TutoFrame</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>$version</string><key>CFBundleVersion</key><string>$build</string><key>LSMinimumSystemVersion</key><string>15.0</string><key>LSUIElement</key><true/></dict></plist>
 PLIST
@@ -46,7 +50,7 @@ for _ in {1..100}; do [[ ! -f "$stage/host-1.0.0.pid" ]] || break; sleep 0.05; d
 test -f "$stage/host-1.0.0.pid"
 pid=$(cat "$stage/host-1.0.0.pid")
 ready="$stage/.TutoFrame-update-fixture.app.ready"
-"$bin/TutoFrameUpdater" "$pid" "$stage/TutoFrame.app" "$stage/.TutoFrame-update-fixture.app" "$stage/.TutoFrame-backup-fixture.app" 1.0.1 2 > "$stage/helper.log" 2>&1 &
+"$stage/TutoFrame.app/Contents/Helpers/TutoFrameUpdater" "$pid" "$stage/TutoFrame.app" "$stage/.TutoFrame-update-fixture.app" "$stage/.TutoFrame-backup-fixture.app" 1.0.1 2 > "$stage/helper.log" 2>&1 &
 helper_pid=$!
 for _ in {1..100}; do [[ ! -f "$ready" ]] || break; sleep 0.05; done
 test -f "$ready"
