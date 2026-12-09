@@ -45,9 +45,11 @@ import WebKit
           assert(!document.body.textContent.includes('{{'), 'Unresolved version placeholder');
           const comparison = document.querySelector('.comparison-table');
           if (comparison) {
-            assert(comparison.caption && comparison.querySelectorAll('th[scope="col"]').length === 3, 'Comparison header associations missing');
-            assert(comparison.querySelectorAll('tbody th[scope="row"]').length === 4, 'Comparison row labels missing');
-            assert(comparison.querySelectorAll('tbody td').length === 8, 'Comparison cells missing');
+            assert(comparison.caption && comparison.querySelectorAll('th[scope="col"]').length === 5, 'Comparison header associations missing');
+            assert(comparison.querySelectorAll('tbody th[scope="row"]').length === 8, 'Comparison row labels missing');
+            assert(comparison.querySelectorAll('tbody td').length === 32, 'Comparison cells missing');
+            ['price','download','installed','resources','startup','export','output'].forEach(key => assert(comparison.querySelector('[data-comparison-criterion="'+key+'"]'), 'Missing criterion: '+key));
+            assert(comparison.querySelector('[href="https://screen.studio/pricing"]') && comparison.querySelector('[href="https://www.loom.com/pricing"]'), 'Official pricing sources missing');
           }
           assert(document.querySelector('a[href*="/releases/download/v"]').href.endsWith('/TutoFrame-arm64.dmg'), 'Installer link missing');
           document.querySelectorAll('[data-en], [data-vi]').forEach(element => assert(element.dataset.en && element.dataset.vi, 'Incomplete bilingual copy'));
@@ -93,6 +95,12 @@ import WebKit
                     const bounds = image.getBoundingClientRect();
                     if (getComputedStyle(image).objectFit === 'fill' && Math.abs(bounds.width / bounds.height - image.naturalWidth / image.naturalHeight) > 0.06) throw Error('Image aspect ratio distorted');
                   });
+                  const comparison = document.querySelector('.comparison-table');
+                  if (comparison) {
+                    const labels = comparison.querySelectorAll('.mobile-table-label');
+                    if (labels.length !== 32) throw Error('Comparison mobile tool labels missing');
+                    if (innerWidth <= 850 && Array.from(labels).some(e => getComputedStyle(e).display === 'none')) throw Error('Comparison mobile labels hidden');
+                  }
                   if (innerWidth <= 600) {
                     const button = document.querySelector('[data-menu-toggle]');
                     button.click();
@@ -142,6 +150,11 @@ import WebKit
                     try await evaluate("document.getElementById('\(identifier)').scrollIntoView({behavior:'instant'})")
                     try await Task.sleep(for: .milliseconds(100))
                     try await snapshot(width == 1440 ? identifier : "\(identifier)-mobile")
+                    if identifier == "compare" {
+                        try await evaluate("document.querySelector('[data-comparison-criterion=output]').scrollIntoView({behavior:'instant',block:'end'})")
+                        try await Task.sleep(for: .milliseconds(100))
+                        try await snapshot(width == 1440 ? "compare-output" : "compare-output-mobile")
+                    }
                 }
             }
         }

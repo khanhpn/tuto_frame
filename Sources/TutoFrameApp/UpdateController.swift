@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import Darwin
 import TutoFrameCore
 
 private struct GitHubRelease: Decodable {
@@ -52,12 +53,22 @@ private struct UpdateFeedEmpty: Error {}
     @Published private(set) var message = ""
     @Published private(set) var availableVersion: String?
     @Published private(set) var releaseURL: URL?
+    @Published private(set) var updating = false
+    private(set) var installingHandoff = false
+    @Published private(set) var downloadedBytes: Int64 = 0
+    @Published private(set) var expectedBytes: Int64 = 0
+    @Published private(set) var verifying = false
+    private var updateTask: Task<Void, Never>?
+    private let preparer: any UpdatePreparing
     private let service: any UpdateChecking
     let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
     let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-    init(service: any UpdateChecking = GitHubUpdateService()) { self.service = service }
+    init(service: any UpdateChecking = GitHubUpdateService(), preparer: (any UpdatePreparing)? = nil) {
+        self.service = service
+        self.preparer = preparer ?? UpdateDownload(current: currentVersion)
+    }
     func check(busy: Bool) async {
-        guard !checking else { return }
+        guard !checking, !updating else { return }
         guard !busy else { message = "Stop recording before checking for updates."; return }
         checking = true; message = "Checking for updates…"; availableVersion = nil; releaseURL = nil
         defer { checking = false }
@@ -68,6 +79,71 @@ private struct UpdateFeedEmpty: Error {}
         } catch is UpdateFeedEmpty { message = "No published installer is available yet." }
         catch is URLError { message = "Could not check for updates. Check your connection and try again." }
         catch { message = "The update feed is invalid. No installer was opened." }
+    }
+    func cancelUpdate() { updateTask?.cancel() }
+    func cancelAndWait() async {
+        let task = updateTask
+        task?.cancel()
+        await task?.value
+    }
+    func upgrade(isRecording: @escaping @MainActor () -> Bool) {
+        guard !updating, !checking, let version = availableVersion else { return }
+        guard !isRecording() else { message = "Stop recording before installing an update."; return }
+        updating = true; verifying = false; downloadedBytes = 0; expectedBytes = 0
+        message = "Downloading update…"
+        updateTask = Task { [weak self] in
+            guard let self else { return }
+            var prepared: PreparedUpdate?
+            var installerProcess: Process?
+            defer {
+                if !self.installingHandoff { self.updating = false; self.verifying = false; self.updateTask = nil }
+            }
+            do {
+                let value = try await self.preparer.prepare(version: version, target: Bundle.main.bundleURL) { [weak self] received, total, verify in
+                    await MainActor.run {
+                        self?.downloadedBytes = received; self?.expectedBytes = total; self?.verifying = verify
+                        self?.message = verify ? "Verifying update…" : "Downloading update…"
+                    }
+                }
+                prepared = value
+                try Task.checkCancellation()
+                guard !isRecording() else { throw UpdateInstallError.location }
+                self.message = "Installing update and reopening TutoFrame…"
+                let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/TutoFrameUpdater")
+                guard FileManager.default.isExecutableFile(atPath: helper.path) else { throw UpdateInstallError.bundle }
+                let ready = value.staged.deletingLastPathComponent().appendingPathComponent(value.staged.lastPathComponent + ".ready")
+                defer { try? FileManager.default.removeItem(at: ready) }
+                let process = Process()
+                process.executableURL = helper
+                process.arguments = [String(ProcessInfo.processInfo.processIdentifier), value.target.path, value.staged.path, value.backup.path, value.package.version, value.package.build]
+                try process.run()
+                installerProcess = process
+                for _ in 0..<100 where !FileManager.default.fileExists(atPath: ready.path) && process.isRunning {
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+                guard FileManager.default.fileExists(atPath: ready.path), process.isRunning else {
+                    if process.isRunning { process.terminate() }
+                    throw UpdateInstallError.command
+                }
+                try Task.checkCancellation()
+                // No await after the final idle check: capture cannot start between handoff and Quit.
+                guard !isRecording() else { process.terminate(); throw UpdateInstallError.location }
+                self.installingHandoff = true
+                NSApplication.shared.terminate(nil)
+            } catch {
+                if let process = installerProcess, process.isRunning {
+                    process.terminate()
+                    // Abort the waiting helper before deleting its prepared bundle.
+                    if process.isRunning { _ = Darwin.kill(process.processIdentifier, SIGKILL) }
+                    await Task.detached { process.waitUntilExit() }.value
+                }
+                if let prepared {
+                    await Task.detached { try? FileManager.default.removeItem(at: prepared.staged) }.value
+                }
+                if Task.isCancelled { self.message = "Update cancelled. The current app was preserved." }
+                else { self.message = error.localizedDescription }
+            }
+        }
     }
     func openRelease() {
         guard let releaseURL else { return }

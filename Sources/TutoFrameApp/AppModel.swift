@@ -183,6 +183,7 @@ import TutoFrameMedia
         } catch { message = error.localizedDescription }
     }
     func start() {
+        guard !updates.updating else { message = "Wait for the update to finish or cancel it before recording."; return }
         guard !busy else { return }
         refreshPermissions()
         if let issue = setupIssue {

@@ -75,7 +75,7 @@ private struct SnapshotError: Error {}
     let views: [(AnyView, CGSize, String)] = [
         (AnyView(RecordingView(model: model)), CGSize(width: 1080, height: 820), "dashboard-vi"),
         (AnyView(HelpView(language: language)), CGSize(width: 760, height: 700), "help-vi"),
-        (AnyView(PreferencesView(model: model, language: language, updates: model.updates)), CGSize(width: 580, height: 470), "settings-vi")
+        (AnyView(PreferencesView(model: model, language: language, updates: model.updates)), CGSize(width: 620, height: 600), "settings-vi")
     ]
     for (view, size, name) in views {
         let host = NSHostingView(rootView: view)
@@ -91,4 +91,44 @@ private struct SnapshotError: Error {}
         #expect(bitmap.pixelsWide > 0)
         window.orderOut(nil); window.contentView = nil
     }
+}
+
+private actor ProgressFeedFixture: UpdateChecking {
+    func check(current: AppVersion) async throws -> (String, URL)? {
+        guard let url = URL(string: "https://github.com/khanhpn/tuto_frame/releases/tag/v99.0.0") else { throw SnapshotError() }
+        return ("99.0.0", url)
+    }
+}
+private actor ProgressDownloadFixture: UpdatePreparing {
+    func prepare(version: String, target: URL, progress: @Sendable (Int64, Int64, Bool) async -> Void) async throws -> PreparedUpdate {
+        await progress(400_000, 1_000_000, false)
+        try await Task.sleep(for: .seconds(60))
+        throw SnapshotError()
+    }
+}
+@MainActor @Test func updateProgressRendersInVietnameseAndCancels() async throws {
+    _ = NSApplication.shared
+    let suite = "TutoFrameProgressFixture-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let language = AppLocalization(defaults: defaults); language.language = .vietnamese
+    let model = AppModel(localization: language)
+    let updates = UpdateController(service: ProgressFeedFixture(), preparer: ProgressDownloadFixture())
+    await updates.check(busy: false)
+    updates.upgrade(isRecording: { false })
+    for _ in 0..<100 where updates.expectedBytes == 0 { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(updates.downloadedBytes == 400_000)
+    #expect(language.text(updates.message) == "Đang tải bản cập nhật…")
+    let host = NSHostingView(rootView: PreferencesView(model: model, language: language, updates: updates))
+    host.frame = CGRect(x: 0, y: 0, width: 620, height: 600)
+    let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+    window.contentView = host; window.appearance = NSAppearance(named: .aqua)
+    defer { window.contentView = nil }
+    host.layoutSubtreeIfNeeded(); try await Task.sleep(for: .milliseconds(150))
+    let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+    host.cacheDisplay(in: host.bounds, to: bitmap)
+    let data = try #require(bitmap.representation(using: .png, properties: [:]))
+    try data.write(to: URL(fileURLWithPath: "/tmp/tutoframe-update-progress-fixture.png"))
+    await updates.cancelAndWait()
+    #expect(!updates.updating)
 }

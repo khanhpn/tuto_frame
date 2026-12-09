@@ -19,7 +19,7 @@ func sha256(_ url: URL) throws -> String {
 struct Metadata: Encodable {
     let version: String, build: String, commit: String, channel: String
     let releaseURL: String, downloadURL: String, sha256: String
-    let bytes: Int64, minimumOS: String, webcamMinimumOS: String, architecture: String, signing: String
+    let bytes: Int64, appBytes: Int64, minimumOS: String, webcamMinimumOS: String, architecture: String, signing: String
 }
 do {
     let args = Array(CommandLine.arguments.dropFirst())
@@ -48,10 +48,20 @@ do {
                 "Installer does not match the manifest from verified DMG mount")
     let size = try dmg.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
     try require(size.isRegularFile == true && (size.fileSize ?? 0) > 0, "Missing or empty installer")
+    let appRoot = infoURL.deletingLastPathComponent().deletingLastPathComponent()
+    var appBytes: Int64 = 0
+    var enumerationError: (any Error)?
+    guard let files = fm.enumerator(at: appRoot, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey], errorHandler: { _, error in enumerationError = error; return false }) else { throw DeliveryError(description: "Cannot measure app bundle") }
+    for case let file as URL in files {
+        let values = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        if values.isRegularFile == true && values.isSymbolicLink != true { appBytes += Int64(values.fileSize ?? 0) }
+    }
+    if let enumerationError { throw enumerationError }
+    try require(appBytes > 0, "Cannot measure empty app bundle")
     let release = "https://github.com/khanhpn/tuto_frame/releases/tag/v\(version)"
     let metadata = Metadata(version: version, build: build, commit: commit, channel: "development-preview",
         releaseURL: release, downloadURL: "https://github.com/khanhpn/tuto_frame/releases/download/v\(version)/TutoFrame-arm64.dmg",
-        sha256: digest, bytes: Int64(size.fileSize ?? 0), minimumOS: "15.0", webcamMinimumOS: "15.2", architecture: "arm64", signing: "ad-hoc; not notarized")
+        sha256: digest, bytes: Int64(size.fileSize ?? 0), appBytes: appBytes, minimumOS: "15.0", webcamMinimumOS: "15.2", architecture: "arm64", signing: "ad-hoc; not notarized")
     let parent = output.deletingLastPathComponent()
     try fm.createDirectory(at: parent, withIntermediateDirectories: true)
     let stage = parent.appendingPathComponent(".site-\(UUID().uuidString)")
@@ -59,7 +69,8 @@ do {
     defer { if fm.fileExists(atPath: stage.path) { try? fm.removeItem(at: stage) } }
     try fm.copyItem(at: root.appendingPathComponent("docs/assets"), to: stage.appendingPathComponent("assets"))
     let downloadSize = String(format: "%.1f MB", locale: Locale(identifier: "en_US_POSIX"), Double(metadata.bytes) / 1_000_000)
-    let substitutions = ["DOWNLOAD_SIZE": downloadSize, "VERSION": version, "BUILD": build, "COMMIT": String(commit.prefix(12)), "RELEASE_URL": release, "DOWNLOAD_URL": metadata.downloadURL, "SHA256": metadata.sha256]
+    let appSize = String(format: "%.1f MB", locale: Locale(identifier: "en_US_POSIX"), Double(appBytes) / 1_000_000)
+    let substitutions = ["APP_SIZE": appSize, "DOWNLOAD_SIZE": downloadSize, "VERSION": version, "BUILD": build, "COMMIT": String(commit.prefix(12)), "RELEASE_URL": release, "DOWNLOAD_URL": metadata.downloadURL, "SHA256": metadata.sha256]
     for page in ["index.html", "guide.html"] {
         let url = stage.appendingPathComponent(page)
         var text = try String(contentsOf: url, encoding: .utf8)

@@ -10,11 +10,14 @@ check_not_running() {
 }
 check_not_running
 swift build --build-system native -c "$configuration" --arch arm64 --product TutoFrame
+swift build --build-system native -c "$configuration" --arch arm64 --product TutoFrameUpdater
 bin=$(swift build --build-system native -c "$configuration" --arch arm64 --show-bin-path)
 stage=$(mktemp -d "$output/.build-stage.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/TutoFrame.app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$stage/AppIcon.iconset"
+mkdir -p "$app/Contents/Helpers" "$app/Contents/MacOS" "$app/Contents/Resources" "$stage/AppIcon.iconset"
+ditto "$bin/TutoFrameUpdater" "$app/Contents/Helpers/TutoFrameUpdater"
+codesign --force --sign - "$app/Contents/Helpers/TutoFrameUpdater"
 ditto "$bin/TutoFrame" "$app/Contents/MacOS/TutoFrame"
 cp "$root/Resources/Info.plist" "$app/Contents/Info.plist"
 version=${TUTOFRAME_VERSION:-$(cat "$root/VERSION")}

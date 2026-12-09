@@ -1,6 +1,6 @@
 # Choosing a screen recorder
 
-Checked: 9 December 2026. This compares selected workflows, not every feature, price or performance characteristic. Product capabilities can change; official sources are linked below.
+Checked: 9 December 2026. This compares cost, app footprint, speed and output size alongside selected workflows. Product capabilities can change; official sources are linked below.
 
 ## Where TutoFrame fits
 
@@ -16,6 +16,34 @@ TutoFrame targets a focused, lightweight workflow for tutorials on Apple Silicon
 | [Loom](https://www.loom.com/screen-recorder) | Screen and camera messages with instant sharing links and recipient feedback | Link-based communication and collaboration |
 
 OBS and Screen Studio also support local recording workflows. Local storage is not an exclusive TutoFrame feature. No competitor is labeled slow, heavy or unsafe here, and implementation technology is not used as a substitute for measurement.
+
+## Cost, footprint and speed
+
+| Criterion | TutoFrame | [OBS Studio](https://obsproject.com/) | [Screen Studio](https://screen.studio/pricing) | [Loom](https://www.loom.com/pricing) |
+|---|---|---|---|---|
+| Focus | Native local tutorials; preview | Scenes, mixing, livestreams | Auto zoom and editing | Sharing links and feedback |
+| Price (USD) | Preview download, no purchase required; future pricing undecided | Free, open source | $9/month billed yearly; $29/month billed monthly | Starter $0: 25 videos/person, 5 min/recording; paid plans available |
+| Download size | Current DMG size shown on [download page](https://khanhpn.github.io/tuto_frame/#compare) | 209.6 MB DMG; 33.0.3 arm64 | 665.8 MB DMG; 4.2.1-5116 Apple Silicon | 54.1 MB current Mac DMG; version/architecture unpublished |
+| Installed size | Not measured | Not measured | Not measured | Not measured |
+| Recording CPU / RAM | Not measured | Not measured | Not measured | Not measured |
+| Startup / export speed | Not measured | Not measured | Not measured | Not measured |
+| Output video size | Not measured against other apps | Not measured | Not measured | Not measured |
+
+Prices are USD and were checked on 9 December 2026. Screen Studio billing periods are stated explicitly. Loom paid pricing depends on the selected plan and billing terms; consult its official pricing page. TutoFrame preview availability is not a promise of future pricing. Download size is compressed installer bytes for a specific build; it is not installed app size or memory usage. The site inserts the actual current DMG size from the verified release artifact instead of keeping a stale number here.
+
+Not measured means no matched, documented measurement is available. It does not imply zero load or a faster/slower result. No competitor installation or comparative benchmark was performed for this update.
+
+## Download-byte evidence
+
+Checked 9 December 2026 using public release metadata and HTTP HEAD only. No competitor application was downloaded or installed. Decimal MB = bytes / 1,000,000. These are compressed installer sizes for different builds and variants, not installed footprint, CPU/RAM measurements or a performance ranking.
+
+| Product / variant | Exact bytes | Primary evidence |
+|---|---:|---|
+| OBS Studio 33.0.3, Apple Silicon arm64 DMG | 209,590,030 | [Official download page](https://obsproject.com/download), [release asset metadata](https://api.github.com/repos/obsproject/obs-studio/releases/tags/33.0.3), [official DMG HEAD](https://cdn-fastly.obsproject.com/downloads/obs-studio-33.0.3-macos-apple.dmg); asset `size` matches `Content-Length` |
+| Screen Studio 4.2.1-5116, Apple Silicon DMG | 665,848,767 | [Official download page](https://screen.studio/download), [versioned DMG HEAD](https://screenstudioassets.com/releases/4.2.1-5116/Screen%20Studio%204.2.1-5116%20Apple%20Silicon.dmg); `Content-Length`, Last-Modified 1 December 2026 14:38:03 GMT |
+| Loom current macOS 15+ DMG | 54,120,690 | [Official Atlassian download page](https://www.atlassian.com/software/loom/download), [current DMG HEAD](https://packages.loom.com/mac/Loom.dmg); `Content-Length`, Last-Modified 7 December 2026 19:15:44 GMT |
+
+Loom's current official URL and headers do not publish the app version or binary architecture. Its 54.1 MB entry must not be described as a matched ARM64 build. The mutable URL can serve different bytes later; this is a dated observation. No size ratios or performance-winner claims follow from these installer bytes.
 
 ## What supports the lightweight direction today
 
@@ -34,17 +62,31 @@ The non-destructive timeline editor, smart auto zoom, cursor effects, pause/resu
 
 ## How to measure fairly
 
-Use the same physical Mac, macOS, screen content, dimensions, frame rate, codec and enabled inputs. Record the exact app versions and settings. Measure idle, screen-only capture, screen plus webcam, finalization and export separately. Repeat each workload and report duration, CPU, resident memory, energy, output bytes, dropped frames and readability of tutorial text. Compare similar visual quality rather than file size alone.
+Use the same physical Mac, macOS, screen content, dimensions, frame rate, codec and enabled inputs. Separate compressed download bytes from installed app bytes. Measure cold and warm launch to an interactive window, idle CPU/RAM, recording CPU/RAM, Stop-to-playable-file finalization, and export wall time; use the same definitions for every tool. Video size depends on codec, bitrate or automatic quality, resolution, fps, content complexity, duration and audio tracks. Report final video bytes separately from all retained source/project bytes. There is no universal MB/min figure or file-size winner without these controls. Record the exact app versions and settings. Measure idle, screen-only capture, screen plus webcam, finalization and export separately. Repeat each workload and report duration, CPU, resident memory, energy, output bytes, dropped frames and readability of tutorial text. Compare similar visual quality rather than file size alone.
 
 No invented benchmark bars, relative percentages or “fastest/lightest” claims should appear before those results exist. Follow [PERFORMANCE.md](../PERFORMANCE.md); update this comparison when actual evidence is available.
 
 ## Official references
 
 - [OBS Studio features](https://obsproject.com/): scenes from multiple sources, webcam capture, per-source audio mixing and livestreaming.
-- [Screen Studio](https://screen.studio/): automatic zoom, framing and editing for Mac recordings.
-- [Loom screen recorder](https://www.loom.com/screen-recorder): screen and webcam recording, instant sharing links and recipient feedback.
+- [Screen Studio pricing](https://screen.studio/pricing): personal $9/month billed yearly or $29/month billed monthly; automatic zoom and editing.
+- [Loom pricing](https://www.loom.com/pricing): Starter $0, up to 25 videos/person and 5 minutes per recording; paid plans available.
 
 ## Tiếng Việt
+
+| Tiêu chí | TutoFrame | [OBS Studio](https://obsproject.com/) | [Screen Studio](https://screen.studio/pricing) | [Loom](https://www.loom.com/pricing) |
+|---|---|---|---|---|
+| Nhu cầu | Tutorial native, local; preview | Scene, mixer, livestream | Auto zoom và biên tập | Chia sẻ link, phản hồi |
+| Giá (USD) | Tải preview không cần mua; chưa quyết định giá tương lai | Miễn phí, mã nguồn mở | $9/tháng trả theo năm; $29/tháng trả theo tháng | Starter $0: 25 video/người, 5 phút/lần quay; có gói trả phí |
+| Dung lượng tải | DMG hiện tại trên [trang tải](https://khanhpn.github.io/tuto_frame/#compare) | DMG 209.6 MB; 33.0.3 arm64 | DMG 665.8 MB; 4.2.1-5116 Apple Silicon | DMG Mac hiện hành 54.1 MB; chưa công bố phiên bản/kiến trúc |
+| App đã cài | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
+| CPU / RAM khi quay | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
+| Tốc độ mở / xuất | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
+| Dung lượng video | Chưa đo đối chiếu | Chưa đo | Chưa đo | Chưa đo |
+
+DMG đối chiếu ngày 9/12/2026 bằng metadata/HTTP HEAD chính thức, không tải hay cài ứng dụng; MB = 1.000.000 byte. Loom chưa công bố phiên bản/kiến trúc của DMG hiện hành, không coi là build ARM64 đối chiếu. Các số chỉ là dung lượng installer nén của build/biến thể khác nhau, không chứng minh lợi thế hiệu năng.
+
+Giá USD kiểm tra ngày 9/12/2026, có thể thay đổi; xem nguồn chính thức để biết điều kiện gói và thanh toán. Dung lượng tải là DMG nén, khác dung lượng app đã cài và RAM. Chưa có số đo đối chiếu CPU/RAM, mở app, hoàn tất/xuất hay file video. Không xem “chưa đo” là không tốn tài nguyên. Dung lượng video phụ thuộc codec, bitrate/chất lượng, độ phân giải, fps, nội dung, âm thanh và thời lượng; cần cùng bài quay, chất lượng chữ và cách đo. Tách file xuất cuối khỏi tổng đĩa chứa bản gốc/project.
 
 TutoFrame hướng tới quy trình quay tutorial gọn nhẹ, native và lưu trên máy. Điểm nhấn hiện có là không cần tài khoản, không kèm runtime trình duyệt, không tự upload, queue màn hình có giới hạn và không giữ toàn bộ video trong RAM. Đây chưa phải kết quả benchmark ít CPU/RAM hơn OBS, Screen Studio hay Loom.
 

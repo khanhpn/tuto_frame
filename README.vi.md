@@ -16,14 +16,19 @@ Tác giả: **KhanhPham** · [English](README.md) · [Website](https://khanhpn.g
 
 TutoFrame tập trung giảm thiết lập: giao diện Mac native, không tài khoản, không tự upload, không kèm runtime trình duyệt và không package Swift bên ngoài. Queue màn hình có giới hạn; video ghi xuống đĩa thay vì giữ toàn bộ phiên quay trong RAM.
 
-| Công cụ | Nhu cầu nổi bật |
-|---|---|
-| **TutoFrame** | Tutorial màn hình + giọng nói + webcam, native và local; bản preview |
-| [OBS Studio](https://obsproject.com/) | Scene, mixer âm thanh, quay và livestream |
-| [Screen Studio](https://screen.studio/) | Demo Mac với auto zoom và biên tập |
-| [Loom](https://www.loom.com/screen-recorder) | Thông điệp màn hình/camera, chia sẻ link và phản hồi |
+| Tiêu chí | TutoFrame | [OBS Studio](https://obsproject.com/) | [Screen Studio](https://screen.studio/pricing) | [Loom](https://www.loom.com/pricing) |
+|---|---|---|---|---|
+| Nhu cầu | Tutorial native, local; preview | Scene, mixer, livestream | Auto zoom và biên tập | Chia sẻ link, phản hồi |
+| Giá (USD) | Tải preview không cần mua; chưa quyết định giá tương lai | Miễn phí, mã nguồn mở | $9/tháng trả theo năm; $29/tháng trả theo tháng | Starter $0: 25 video/người, 5 phút/lần quay; có gói trả phí |
+| Dung lượng tải | DMG hiện tại trên [trang tải](https://khanhpn.github.io/tuto_frame/#compare) | DMG 209.6 MB; 33.0.3 arm64 | DMG 665.8 MB; 4.2.1-5116 Apple Silicon | DMG Mac hiện hành 54.1 MB; chưa công bố phiên bản/kiến trúc |
+| App đã cài | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
+| CPU / RAM khi quay | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
+| Tốc độ mở / xuất | Chưa đo | Chưa đo | Chưa đo | Chưa đo |
+| Dung lượng video | Chưa đo đối chiếu | Chưa đo | Chưa đo | Chưa đo |
 
 “Gọn nhẹ” là hướng thiết kế, chưa phải lợi thế CPU/RAM đã đo. Chưa có benchmark đối chiếu; editor và auto zoom của TutoFrame vẫn trong kế hoạch. Xem [so sánh, nguồn chính thức và phương pháp đo](docs/COMPARISON.md), kiểm tra ngày 9/12/2026.
+
+Giá USD và điều kiện gói có thể thay đổi. DMG đối chiếu ngày 9/12/2026 qua metadata/HTTP header chính thức; MB = 1.000.000 byte. Các build/biến thể khác nhau, không phải xếp hạng hiệu năng. Dung lượng tải khác dung lượng cài và RAM. File video phụ thuộc codec, bitrate/chất lượng, độ phân giải, fps, nội dung và thời lượng; cần so cùng bài quay và chữ đọc rõ.
 
 ## Tính năng hiện có
 
@@ -75,7 +80,7 @@ Build bảo toàn artifact cũ nếu staging thất bại và từ chối thay b
 
 Mở **TutoFrame → Settings…** (Cmd+,) để chọn English hoặc Tiếng Việt. Giao diện đổi ngay và nhớ lựa chọn; hộp thoại quyền theo ngôn ngữ macOS. **Help → Hướng dẫn TutoFrame** mở tài liệu offline.
 
-**Kiểm tra cập nhật…** lấy metadata release chính thức từ GitHub khi không quay. Tự kiểm tra mặc định tắt. App mở trang release để bạn tải và xác minh, thoát rồi thay app thủ công; không tự chạy installer.
+**Kiểm tra cập nhật…** lấy metadata release chính thức từ GitHub khi không quay. Tự kiểm tra mặc định tắt. Bấm **Cập nhật và mở lại** để tải với tiến trình byte, kiểm SHA-256/bundle rồi cài bằng helper đi kèm sau khi app thoát. Chặn quay khi đang cập nhật; hủy tải hoặc thoát sẽ chờ dọn dẹp. Cần thư mục app có quyền ghi; DMG/thư mục chỉ đọc dùng trang release dự phòng. Bản app trước được giữ thành backup ẩn bên cạnh. Chữ ký ad-hoc và HTTPS/checksum không xác thực Developer ID. Cài bản có updater một lần để dùng cập nhật trong app cho các version tiếp theo.
 
 <details><summary>Xem Cài đặt tiếng Việt</summary>
 

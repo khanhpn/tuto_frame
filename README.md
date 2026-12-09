@@ -21,14 +21,19 @@ TutoFrame helps you record coding walkthroughs, software demonstrations and tuto
 
 TutoFrame focuses on a small setup: native Mac controls, no account, no automatic upload and no bundled browser runtime. It has no external Swift package dependencies. The screen queue is bounded and recordings go to disk instead of being held entirely in RAM.
 
-| Tool | Selected focus |
-|---|---|
-| **TutoFrame** | Native, local screen + voice + webcam tutorials; development preview |
-| [OBS Studio](https://obsproject.com/) | Multiple scenes, audio mixing, recording and livestreaming |
-| [Screen Studio](https://screen.studio/) | Mac demos with automatic zoom and editing |
-| [Loom](https://www.loom.com/screen-recorder) | Screen/camera messages, instant sharing links and feedback |
+| Criterion | TutoFrame | [OBS Studio](https://obsproject.com/) | [Screen Studio](https://screen.studio/pricing) | [Loom](https://www.loom.com/pricing) |
+|---|---|---|---|---|
+| Focus | Native local tutorials; preview | Scenes, mixing, livestreams | Auto zoom and editing | Sharing links and feedback |
+| Price (USD) | Preview download, no purchase required; future pricing undecided | Free, open source | $9/month billed yearly; $29/month billed monthly | Starter $0: 25 videos/person, 5 min/recording; paid plans available |
+| Download size | Current DMG size shown on [download page](https://khanhpn.github.io/tuto_frame/#compare) | 209.6 MB DMG; 33.0.3 arm64 | 665.8 MB DMG; 4.2.1-5116 Apple Silicon | 54.1 MB current Mac DMG; version/architecture unpublished |
+| Installed size | Not measured | Not measured | Not measured | Not measured |
+| Recording CPU / RAM | Not measured | Not measured | Not measured | Not measured |
+| Startup / export speed | Not measured | Not measured | Not measured | Not measured |
+| Output video size | Not measured against other apps | Not measured | Not measured | Not measured |
 
 “Lightweight” is the design direction, not a measured CPU/RAM advantage. No matched performance benchmark has been run. TutoFrame’s editor and auto zoom remain planned. Read the [comparison, official sources and measurement method](docs/COMPARISON.md), checked 9 December 2026.
+
+Prices are USD and terms may change. Competitor DMG bytes checked 9 December 2026 from official metadata/HTTP headers; MB = 1,000,000 bytes. These are different builds/variants, not a performance ranking. Download size is separate from installed size and RAM. Output bytes depend on codec, bitrate/quality, resolution, fps, content and duration; compare equal workloads and readable text.
 
 ## Record your screen and your face
 
@@ -90,7 +95,7 @@ Read the [English / Tiếng Việt user guide](docs/USER_GUIDE.md) for permissio
 
 Open **TutoFrame → Settings…** (Cmd+,) to select **English** or **Tiếng Việt**; the app updates its interface immediately and remembers your choice. Native macOS permission dialogs follow your system language. Open **Help → TutoFrame User Guide** for the bundled offline guide.
 
-**TutoFrame → Check for Updates…** checks the official GitHub releases, including numeric preview versions. Automatic checks are optional and off by default. The app opens a validated official release page; download and verify the installer there, then quit before replacing the app. No automatic installer execution or footage upload occurs.
+**TutoFrame → Check for Updates…** checks the official GitHub releases, including numeric preview versions. Automatic checks are optional and off by default. Choose **Update and Relaunch** to download with byte progress, verify the release SHA-256 and bundle, then install through the bundled helper after the app exits. Recording is blocked during an update; cancel a download or quit to stop and clean up. A writable app folder is required; DMG/read-only locations use the manual release-page fallback. The previous app is retained as a hidden sibling backup. Ad-hoc signing and HTTPS/checksum integrity do not provide Developer ID authentication. Install a build containing this updater once to enable future in-app upgrades. Recordings are never uploaded.
 
 ![Native Vietnamese language and update settings](docs/assets/settings-vietnamese.png)
 

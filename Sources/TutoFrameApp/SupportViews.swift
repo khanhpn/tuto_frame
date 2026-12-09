@@ -14,15 +14,27 @@ struct PreferencesView: View {
                 Text("\(language.text("Current version")): \(updates.currentVersion) (\(updates.build))")
                 Toggle(language.text("Check automatically at launch"), isOn: $language.automaticUpdates)
                 Text(language.text("Optional. Connects to GitHub for version metadata only. Recordings are never uploaded. Checks wait until capture is idle.")).font(.caption).foregroundStyle(.secondary)
-                Button(language.text("Check Now")) { Task { await updates.check(busy: model.busy) } }.disabled(updates.checking || model.busy)
+                Button(language.text("Check Now")) { Task { await updates.check(busy: model.busy) } }.disabled(updates.checking || updates.updating || model.busy)
                 if updates.checking { ProgressView().controlSize(.small) }
+                if updates.updating {
+                    if updates.verifying || updates.expectedBytes == 0 { ProgressView().controlSize(.small) }
+                    else {
+                        ProgressView(value: Double(updates.downloadedBytes), total: Double(updates.expectedBytes))
+                        Text("\(ByteCountFormatter.string(fromByteCount: updates.downloadedBytes, countStyle: .file)) / \(ByteCountFormatter.string(fromByteCount: updates.expectedBytes, countStyle: .file))").font(.caption).monospacedDigit()
+                    }
+                    Button(language.text("Cancel Update")) { updates.cancelUpdate() }.disabled(updates.verifying)
+                }
                 if !updates.message.isEmpty { Text(language.text(updates.message)).textSelection(.enabled) }
                 if let version = updates.availableVersion { Text("v\(version)").font(.headline) }
-                if updates.releaseURL != nil { Button(language.text("Open Official Release")) { updates.openRelease() } }
-                Text(language.text("Download from the official release page, verify SHA256SUMS, then quit TutoFrame before replacing it. Previews are ad-hoc signed, not notarized.")).font(.caption).foregroundStyle(.secondary)
+                if updates.releaseURL != nil {
+                    Button(language.text("Update and Relaunch")) { updates.upgrade(isRecording: { model.busy }) }
+                        .buttonStyle(.borderedProminent).disabled(updates.updating || model.busy)
+                    Button(language.text("Open Official Release")) { updates.openRelease() }.disabled(updates.updating)
+                }
+                Text(language.text("Downloads are checked against release SHA-256, then installed after Quit. A writable app folder is required. Previews are ad-hoc signed, not notarized; checksum verification does not provide Developer ID authentication.")).font(.caption).foregroundStyle(.secondary)
             }
             if let error = language.resourceError { Text(error).foregroundStyle(.red) }
-        }.formStyle(.grouped).padding().frame(width: 580, height: 470)
+        }.formStyle(.grouped).padding().frame(width: 620, height: 600)
     }
 }
 struct HelpView: View {

@@ -5,7 +5,15 @@ import TutoFrameCore
 @MainActor final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let model, model.busy else { return .terminateNow }
+        guard let model else { return .terminateNow }
+        if model.updates.updating && !model.updates.installingHandoff {
+            Task {
+                await model.updates.cancelAndWait()
+                sender.reply(toApplicationShouldTerminate: !model.busy && !model.updates.updating)
+            }
+            return .terminateLater
+        }
+        guard model.busy else { return .terminateNow }
         let L = model.localization.text
         let alert = NSAlert()
         alert.messageText = L(model.exportingCamera ? "Cancel overlay export and quit?" : "Stop recording before quitting?")

@@ -3,6 +3,8 @@ set -euo pipefail
 app=${1:?App path required}
 plutil -lint "$app/Contents/Info.plist"
 test -x "$app/Contents/MacOS/TutoFrame"
+test -x "$app/Contents/Helpers/TutoFrameUpdater"
+codesign --verify --strict "$app/Contents/Helpers/TutoFrameUpdater"
 test -s "$app/Contents/Resources/AppIcon.icns"
 resources="$app/Contents/Resources/TutoFrame_TutoFrameApp.bundle/Resources"
 for resource in Vietnamese.json Guide-en.md Guide-vi.md; do test -s "$resources/$resource"; done

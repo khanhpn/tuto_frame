@@ -1,7 +1,7 @@
 
 ### Language, Help and update settings
 
-Use **TutoFrame → Settings…** (Cmd+,) to choose English or Tiếng Việt. Open **Help → TutoFrame User Guide** for the offline guide. **TutoFrame → Check for Updates…** checks official GitHub versions, including previews, only when idle. Automatic checks are off by default; enable them explicitly in Settings if desired. New versions open the official release page, where you download and verify the installer manually before quitting/replacing the app. macOS permission dialogs use system language.
+Use **TutoFrame → Settings…** (Cmd+,) to choose English or Tiếng Việt. Open **Help → TutoFrame User Guide** for the offline guide. **TutoFrame → Check for Updates…** checks official GitHub versions, including previews, only when idle. Automatic checks are off by default; enable them explicitly in Settings if desired. When a newer version is found, choose Update and Relaunch. The app shows download progress, checks the release SHA-256 and app bundle, then quits so its bundled helper can install and reopen it. Cancel is available during download. Updates require a writable app folder; apps launched from a DMG must be copied to Applications first. The official release page remains a manual fallback. Previews are ad-hoc signed, not notarized; checksum checks are not Developer ID authentication. macOS permission dialogs use system language.
 
 ### Permissions and first recording
 

@@ -1,7 +1,7 @@
 
 ### Ngôn ngữ, Help và cập nhật
 
-Mở **TutoFrame → Settings…** (Cmd+,) để chọn English hoặc Tiếng Việt. Menu **Help → Hướng dẫn TutoFrame** mở tài liệu offline. **TutoFrame → Kiểm tra cập nhật…** lấy version từ GitHub chính thức, gồm các bản preview, khi app không quay. Tự kiểm tra mặc định tắt; bạn có thể bật trong Cài đặt. Khi có bản mới, app mở trang release để bạn tải, kiểm checksum rồi thoát trước khi thay app. Hộp thoại quyền macOS dùng ngôn ngữ hệ thống.
+Mở **TutoFrame → Settings…** (Cmd+,) để chọn English hoặc Tiếng Việt. Menu **Help → Hướng dẫn TutoFrame** mở tài liệu offline. **TutoFrame → Kiểm tra cập nhật…** lấy version từ GitHub chính thức, gồm các bản preview, khi app không quay. Tự kiểm tra mặc định tắt; bạn có thể bật trong Cài đặt. Khi có bản mới, bấm Cập nhật và mở lại. App hiện tiến trình tải, kiểm SHA-256 và bundle, rồi thoát để helper đi kèm cài và mở lại. Có thể hủy khi đang tải. Cần thư mục app có quyền ghi; nếu chạy từ DMG, hãy chép vào Applications trước. Trang release vẫn là cách tải thủ công dự phòng. Preview ký ad-hoc, chưa notarize; checksum không xác thực Developer ID. Hộp thoại quyền macOS dùng ngôn ngữ hệ thống.
 
 ### Cấp quyền và quay lần đầu
 

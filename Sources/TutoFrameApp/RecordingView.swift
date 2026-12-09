@@ -5,7 +5,8 @@ import TutoFrameCore
 struct RecordingView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var language: AppLocalization
-    init(model: AppModel) { self.model = model; self.language = model.localization }
+    @ObservedObject var updates: UpdateController
+    init(model: AppModel) { self.model = model; self.language = model.localization; self.updates = model.updates }
     private func L(_ text: String) -> String { language.text(text) }
     var body: some View {
         VStack(spacing: 0) {
@@ -191,7 +192,7 @@ struct RecordingView: View {
                 } else {
                     Button { model.start() } label: { Label(L("Start Recording"), systemImage: "record.circle") }
                         .buttonStyle(.borderedProminent).tint(.teal).controlSize(.large)
-                        .disabled(model.loading || model.selectingRegion)
+                        .disabled(model.loading || model.selectingRegion || updates.updating)
                         .keyboardShortcut("r", modifiers: [.command, .shift])
                         .help(L(model.startDisabledReason ?? "Start recording the selected sources"))
                 }
